@@ -12,10 +12,20 @@ export async function consumeQuota(authorization: string, kind: QuotaKind, env: 
       method: 'POST', signal: AbortSignal.timeout(5000),
       headers: { 'content-type': 'application/json', authorization, apikey: key }, body: JSON.stringify({ p_kind: kind }),
     })
-    // 404 means the migration has not been run yet: carry on with only the in-memory limit.
-    if (response.status === 404) return 'ok'
-    if (!response.ok) return 'unavailable'
+    if (!response.ok) {
+      const code = (await response.json().catch(() => null) as { code?: string } | null)?.code
+      // The function does not exist, so the migration has not been run yet: carry on with only the in-memory limit.
+      if (response.status === 404 && code === 'PGRST202') {
+        console.warn('Durable API limits are off: run supabase/migrations/002_api_usage_limits.sql')
+        return 'ok'
+      }
+      console.error('API limit check failed', response.status, code)
+      return 'unavailable'
+    }
     const result = await response.json()
     return result === 'ok' || result === 'minute' || result === 'day' ? result : 'unavailable'
-  } catch { return 'unavailable' }
+  } catch (error) {
+    console.error('API limit check failed', error instanceof Error ? error.message : error)
+    return 'unavailable'
+  }
 }

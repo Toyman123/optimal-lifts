@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import coach, { generateCoachReply, type CoachSession } from '../api/coach'
 import parse, { extractWorkout } from '../api/parse'
@@ -31,7 +32,7 @@ beforeEach(() => {
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'pk')
   vi.stubEnv('GEMINI_API_KEY', 'test-key')
 })
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
 describe.each([
   ['coach', coach, { question: 'How am I doing?', sessions: [] }],
@@ -46,17 +47,22 @@ describe.each([
     expect(init?.headers).toMatchObject({ authorization: 'Bearer token', apikey: 'pk' })
   })
   it('keeps working when the migration has not been run', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const { geminiCalls } = mockServices(() => new Response(JSON.stringify({ code: 'PGRST202' }), { status: 404 }))
     expect((await call(handler, body)).status).toBe(200)
     expect(geminiCalls()).toBe(1)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('002_api_usage_limits.sql'))
   })
   it.each([
     ['the minute limit', () => new Response('"minute"'), 429, 'RATE_LIMITED'],
     ['the daily limit', () => new Response('"day"'), 429, 'DAILY_LIMIT'],
+    ['a 404 for another reason', () => new Response(JSON.stringify({ code: '42883' }), { status: 404 }), 503, 'LIMIT_UNAVAILABLE'],
+    ['a 404 that is not JSON', () => new Response('<h1>Not found</h1>', { status: 404 }), 503, 'LIMIT_UNAVAILABLE'],
     ['a database error', () => new Response('{}', { status: 500 }), 503, 'LIMIT_UNAVAILABLE'],
     ['a network failure', () => Promise.reject(new Error('offline')), 503, 'LIMIT_UNAVAILABLE'],
     ['an unexpected answer', () => new Response('null'), 503, 'LIMIT_UNAVAILABLE'],
   ])('does not call Gemini after %s', async (_name, quota, status, code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { geminiCalls } = mockServices(quota)
     expect(await call(handler, body)).toMatchObject({ status, body: { code } })
     expect(geminiCalls()).toBe(0)
@@ -65,6 +71,12 @@ describe.each([
 
 it('reports missing configuration instead of allowing the request', async () => {
   expect(await consumeQuota('Bearer token', 'coach', {})).toBe('unavailable')
+})
+
+it('counts days in UTC, because a caller can choose the session time zone', () => {
+  const sql = readFileSync('supabase/migrations/002_api_usage_limits.sql', 'utf8').replace(/--.*$/gm, '')
+  expect(sql).not.toMatch(/\b(current_date|current_time|localtime|localtimestamp|date_trunc)\b|current_timestamp|now\(\)::/i)
+  expect(sql.match(/\(now\(\) at time zone 'utc'\)::date/g)).toHaveLength(2)
 })
 
 describe('Gemini input size', () => {
