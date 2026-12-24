@@ -1,7 +1,7 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, Barbell, Check, ClockCountdown, Pause, Play, Plus, Trash } from '@phosphor-icons/react'
 import { GeminiWorkoutEntry } from './GeminiWorkoutEntry'
-import { parseWorkoutNote } from './parser'
+import { parseWorkoutNote, writeSet } from './parser'
 import { formatClock, workoutKey, type WorkoutClock } from './useRestTimer'
 import { newlyLoggedExerciseIds } from './timer'
 import type { AppData, Draft, Routine, Session, WorkoutRow } from './types'
@@ -25,7 +25,7 @@ export function WorkoutLogger({ data, setData, clock, onBack, onFinish, toast, c
   const initialParsed = useRef(parseWorkoutNote(draft.note, routine.exercises))
   const [entryMode, setEntryMode] = useState<'notes' | 'sets'>(draft.entryMode ?? 'notes')
   const toNote = (values: Record<string, WorkoutRow[]>) => [initialParsed.current.sessionComment, ...[...new Set([...draft.order, ...routine.exercises.map(e => e.id)])].map(id => routine.exercises.find(e => e.id === id)).filter((e): e is Routine['exercises'][number] => Boolean(e && !e.archived)).map(exercise => {
-    const sets = (values[exercise.id] ?? []).filter(row => row.weight || row.reps).map(row => `${exercise.bodyweight ? `bw+${row.weight || '0'}` : row.weight}x${row.reps}`).join(' ')
+    const sets = (values[exercise.id] ?? []).filter(row => row.weight || row.reps).map(row => writeSet(row.weight, row.reps, exercise.bodyweight)).join(' ')
     const comment = initialParsed.current.exercises.find(item => item.exercise.id === exercise.id)?.comment
     return [exercise.name, sets, comment].filter(Boolean).join('\n')
   })].filter(Boolean).join('\n\n')
@@ -77,10 +77,12 @@ export function WorkoutLogger({ data, setData, clock, onBack, onFinish, toast, c
       const sets = (next[exercise.id] ?? []).filter(row => row.completed && validRow(row)).map(row => ({ id: row.id, weight: Number(row.weight), reps: Number(row.reps), bodyweight: exercise.bodyweight, effort: row.effort }))
       return sets.length ? [{ exerciseId: exercise.id, exerciseName: exercise.name, position: 0, sets, comment: initialParsed.current.exercises.find(item => item.exercise.id === exercise.id)?.comment }] : []
     }).map((entry, index) => ({ ...entry, position: index + 1 }))
-    const note = entryMode === 'notes' ? notesText : [initialParsed.current.sessionComment, ...entries.map(entry => `${entry.exerciseName}\n${entry.sets.map(set => `${set.bodyweight ? `bw+${set.weight}` : set.weight}x${set.reps}`).join(' ')}${entry.comment ? `\n${entry.comment}` : ''}`)].filter(Boolean).join('\n\n')
+    const note = entryMode === 'notes' ? notesText : [initialParsed.current.sessionComment, ...entries.map(entry => `${entry.exerciseName}\n${entry.sets.map(set => writeSet(set.weight, set.reps, set.bodyweight)).join(' ')}${entry.comment ? `\n${entry.comment}` : ''}`)].filter(Boolean).join('\n\n')
     const variation = routine.variations.find(v => v.id === (extra.variationId ?? draft.variationId))
     const session: Session = { durationSeconds: data.sessions.find(s => s.id === sessionId.current)?.durationSeconds, id: sessionId.current, date: extra.date ?? draft.date, savedAt: new Date().toISOString(), routineId: routine.id, routineName: routine.name, variationId: variation?.id, variationName: variation?.name, orderKind: variation ? 'variation' : 'one-off', actualExerciseOrder: entries.map(e => e.exerciseId), exercises: entries, comment: initialParsed.current.sessionComment, rawNote: note }
-    setData(current => ({ ...current, draft: { ...current.draft!, ...extra, rows: next, note, editingSessionId: sessionId.current, updatedAt: new Date().toISOString() }, sessions: entries.length ? [...current.sessions.filter(s => s.id !== sessionId.current), session] : current.sessions.filter(s => s.id !== sessionId.current) }))
+    // Notes with unread lines stay in the draft; saving them would drop those sets from the stored workout.
+    const unread = entryMode === 'notes' && initialParsed.current.issues.length > 0
+    setData(current => ({ ...current, draft: { ...current.draft!, ...extra, rows: next, note, editingSessionId: sessionId.current, updatedAt: new Date().toISOString() }, sessions: unread ? current.sessions : entries.length ? [...current.sessions.filter(s => s.id !== sessionId.current), session] : current.sessions.filter(s => s.id !== sessionId.current) }))
   }
   const updateRow = (id: string, rowId: string, patch: Partial<WorkoutRow>) => commit({ ...rowsRef.current, [id]: rowsRef.current[id].map(row => row.id === rowId ? { ...row, ...patch } : row) })
   const completeRow = (exerciseId: string, row: WorkoutRow) => {

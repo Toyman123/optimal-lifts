@@ -181,8 +181,12 @@ function RoutineEditor({ routine, onClose, setData, toast }: { routine: Routine;
   const [exerciseName, setExerciseName] = useState('')
   const update = (next: Routine) => setData(d => ({ ...d, routines: d.routines.map(r => r.id === next.id ? next : r) }))
   const move = (index: number, amount: number) => {
-    const exercises = [...routine.exercises]; const target = index + amount; if (target < 0 || target >= exercises.length) return
-    ;[exercises[index], exercises[target]] = [exercises[target], exercises[index]]
+    const active = routine.exercises.filter(e => !e.archived)
+    const neighbor = active[index + amount]
+    if (!neighbor || !active[index]) return
+    const exercises = [...routine.exercises]
+    const from = exercises.findIndex(e => e.id === active[index].id), target = exercises.findIndex(e => e.id === neighbor.id)
+    ;[exercises[from], exercises[target]] = [exercises[target], exercises[from]]
     const ids = exercises.filter(e => !e.archived).map(e => e.id)
     update({ ...routine, exercises, variations: routine.variations.map((v, i) => i === 0 ? { ...v, exerciseIds: ids } : v) })
   }
