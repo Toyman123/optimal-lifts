@@ -1,4 +1,4 @@
-import { parseWorkoutNote } from './parser'
+import { parseWorkoutNote, writeSet } from './parser'
 import type { Exercise } from './types'
 
 export function reorderWorkoutNote(note: string, exercises: Exercise[], order: string[]) {
@@ -10,7 +10,7 @@ export function reorderWorkoutNote(note: string, exercises: Exercise[], order: s
     const exercise = exercises.find(e => e.id === id)
     if (!exercise) return ''
     const entry = parsed.exercises.find(e => e.exercise.id === id)
-    return [exercise.name, ...(entry?.sets.map(set => `${set.bodyweight && !set.weight ? 'BW' : set.weight}x${set.reps}`) ?? []), entry?.comment].filter(Boolean).join('\n')
+    return [exercise.name, ...(entry?.sets.map(set => set.bodyweight && !set.weight ? `BWx${set.reps}` : writeSet(set.weight, set.reps, set.bodyweight)) ?? []), entry?.comment].filter(Boolean).join('\n')
   })
   return [...blocks, parsed.sessionComment].filter(Boolean).join('\n\n')
 }

@@ -196,6 +196,8 @@ function WorkoutLogContent({ data, setData, routineId, navigate, toast, rest }: 
   const [autoSaveState, setAutoSaveState] = useState<'draft' | 'saving' | 'saved' | 'issue'>('draft')
   const [liveSessionId, setLiveSessionId] = useState(data.draft?.editingSessionId)
   const finished = useRef(false)
+  // Opening a saved session must not rewrite it; only an actual change does.
+  const unchanged = useRef(data.sessions.some(item => item.id === data.draft?.editingSessionId && item.rawNote === note && item.date === date) ? [note, date, variation?.id].join('\n') : null)
   const [newOrderPrompt, setNewOrderPrompt] = useState(false)
   const [newOrderName, setNewOrderName] = useState('')
   const [addingExercise, setAddingExercise] = useState(false)
@@ -255,6 +257,8 @@ function WorkoutLogContent({ data, setData, routineId, navigate, toast, rest }: 
     if (!routine) return
     if (result.issues.length) { setAutoSaveState('issue'); return }
     if (!result.exercises.length) { setAutoSaveState('draft'); return }
+    if (unchanged.current === [note, date, variation?.id].join('\n')) { setAutoSaveState('saved'); return }
+    unchanged.current = null
     setAutoSaveState('saving')
     const timeout = window.setTimeout(() => {
       if (finished.current) return

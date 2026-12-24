@@ -20,23 +20,13 @@ describe('training history', () => {
 
   const v1Document = (extraSessions = createStartingPointSessions()) => ({ ...createSeedData(), startingDataVersion: 1, sessions: extraSessions })
 
-  it('adds the history to accounts that kept the starting sessions', () => {
-    const data = normalizeData(v1Document())!
-    expect(data.startingDataVersion).toBe(2)
-    expect(data.sessions.length).toBe(createStartingPointSessions().length + createHistorySessions().length)
+  it('is never added to anyone\'s saved workouts', () => {
+    expect(normalizeData(v1Document())!.sessions).toEqual(createStartingPointSessions())
+    expect(normalizeData(v1Document([]))!.sessions).toEqual([])
   })
 
-  it('leaves accounts without the starting sessions alone and never doubles a logged day', () => {
-    expect(normalizeData(v1Document([]))!.sessions).toHaveLength(0)
-    const first = createHistorySessions()[0]
-    const own = { ...first, id: 'my-own-session', exercises: [] }
-    const data = normalizeData(v1Document([...createStartingPointSessions(), own]))!
-    expect(data.sessions.filter(session => session.date === first.date && session.routineId === first.routineId)).toHaveLength(1)
-    expect(data.sessions.some(session => session.id === 'my-own-session')).toBe(true)
-  })
-
-  it('does not add history twice', () => {
-    const once = normalizeData(v1Document())!
-    expect(normalizeData(once)!.sessions).toHaveLength(once.sessions.length)
+  it('keeps history that was already saved', () => {
+    const sessions = [...createStartingPointSessions(), ...createHistorySessions()]
+    expect(normalizeData(v1Document(sessions))!.sessions).toEqual(sessions)
   })
 })

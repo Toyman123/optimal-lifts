@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { matchExercise, validateExtractedWorkout } from './gemini-parser'
 import { extractWorkout } from '../api/parse'
+import { parseWorkoutNote } from './parser'
 const exercises = [{ id: 'press', name: 'Incline DB Press', aliases: ['Incline Dumbbell Press'], bodyweight: false }, { id: 'pull', name: 'Pull Up', aliases: ['Pullup'], bodyweight: true }]
 const valid = { exercises: [{ name: 'Incline Dumbbell Press', sets: [{ weight: 70, reps: 7 }, { weight: 70, reps: 7 }] }], issues: [] }
 describe('Gemini workout extraction', () => {
@@ -26,6 +27,12 @@ describe('Gemini workout extraction', () => {
   })
   it('preserves bodyweight and added-load notation', () => {
     expect(validateExtractedWorkout({ exercises: [{ name: 'Pull Up', sets: [{ weight: 0, reps: 8 }, { weight: 5, reps: 6 }] }], issues: [] }, exercises).note).toBe('Pull Up\nbw+0x8\nbw+5x6')
+  })
+  it('writes light loads so the parser reads them back as weights', () => {
+    const { note } = validateExtractedWorkout({ exercises: [{ name: 'Incline DB Press', sets: [{ weight: 5, reps: 12 }, { weight: 12.5, reps: 8 }] }], issues: [] }, exercises)
+    const parsed = parseWorkoutNote(note, exercises)
+    expect(parsed.issues).toEqual([])
+    expect(parsed.exercises[0].sets.map(set => [set.weight, set.reps])).toEqual([[5, 12], [12.5, 8]])
   })
   it('uses structured Gemini output for a natural-language workout', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(valid) }] } }] })))

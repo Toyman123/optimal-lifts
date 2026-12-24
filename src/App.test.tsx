@@ -53,6 +53,20 @@ describe('workout app flows', () => {
     expect(stored().nextRoutineId).toBe('pull')
   })
 
+  it('does not rewrite a saved session just by opening it, but saves a change', async () => {
+    const saved = { id: 'saved', date: '2026-10-30', savedAt: '2026-10-30T12:00:00.000Z', routineId: 'push', routineName: 'Push', orderKind: 'one-off' as const, actualExerciseOrder: ['pec-deck'], exercises: [{ exerciseId: 'pec-deck', exerciseName: 'Pec Deck', position: 1, sets: [{ id: 'a', weight: 0, reps: 8, bodyweight: false }] }], rawNote: 'Pec Deck 135 lbs x 8' }
+    const draft = { routineId: 'push', date: saved.date, note: saved.rawNote, order: ['pec-deck'], editingSessionId: 'saved', updatedAt: saved.savedAt }
+    localStorage.setItem('optimal-lifts:data', JSON.stringify({ ...createSeedData(), sessions: [saved], draft }))
+    window.history.replaceState(null, '', '#log')
+    render(<App />)
+    const note = await screen.findByLabelText('Write it how you trained')
+    await new Promise(resolve => setTimeout(resolve, 1400))
+    expect(stored().sessions).toEqual([saved])
+    fireEvent.change(note, { target: { value: 'Pec Deck 135 lbs x 9' } })
+    await waitFor(() => expect(stored().sessions[0].exercises[0].sets[0]).toMatchObject({ weight: 135, reps: 9 }), { timeout: 3000 })
+    expect(stored().sessions).toHaveLength(1)
+  })
+
   it('starts the rest timer immediately for every logged set, including a retyped one', async () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Start workout' }))

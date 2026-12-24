@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { createSeedData, createStartingPointSessions } from './data'
-import { normalizeData } from './storage'
+import { getLocalDataUpdatedAt, loadData, normalizeData, saveData } from './storage'
 
 describe('starting workout history', () => {
   it('uses the supplied weights without turning incomplete entries into sets', () => {
@@ -35,8 +35,52 @@ describe('stored workout preferences', () => {
 
     expect(normalized?.drafts).toEqual([parked])
     expect(normalized?.restSeconds?.['pull-up']).toBe(195)
-    expect(normalized?.sessions.some(session => session.id === 'my-real-session')).toBe(true)
-    expect(normalized?.sessions.some(session => session.id.startsWith('two-week-sample-'))).toBe(false)
-    expect(normalized?.sessions.filter(session => session.id.startsWith('starting-'))).toHaveLength(4)
+    expect(normalized?.sessions).toEqual([realSession, fillerSession])
+  })
+})
+
+describe('saved data stays as the user left it', () => {
+  beforeEach(() => localStorage.clear())
+  const session = (id: string) => ({ ...createStartingPointSessions()[0], id })
+
+  it('starts a new log empty, so no example is saved to a new account', () => {
+    expect(loadData().sessions).toEqual([])
+  })
+
+  it.each([undefined, 1, 2])('returns stored sessions untouched and adds none (starting data version %s)', version => {
+    const sessions = [session('my-real-session'), session('starting-2026-09-17-push'), session('two-week-sample-old')]
+    const stored = JSON.parse(JSON.stringify({ ...createSeedData(), startingDataVersion: version, sessions }))
+    expect(normalizeData(stored)?.sessions).toEqual(sessions)
+  })
+
+  it('keeps the order and names of routines, exercises and variations', () => {
+    const data = createSeedData()
+    data.routines.reverse()
+    data.routines[0].name = 'Lower body'
+    data.routines[0].exercises.reverse()
+    data.routines[0].variations[0].exerciseIds.reverse()
+    data.routines[0].variations[0].name = 'My order'
+    data.routines[1].archived = true
+    data.routines.push({ id: 'mine', name: 'Pull', exercises: [], variations: [] })
+    expect(normalizeData(JSON.parse(JSON.stringify(data)))?.routines).toEqual(data.routines)
+  })
+
+  it('keeps the order when upgrading an older document, and still adds new starter exercises', () => {
+    const data = createSeedData()
+    data.routines.reverse()
+    const push = data.routines.find(routine => routine.id === 'push')!
+    push.exercises = push.exercises.filter(exercise => exercise.id !== 'pec-deck').reverse()
+    push.variations[0].exerciseIds = push.exercises.map(exercise => exercise.id)
+    const upgraded = normalizeData(JSON.parse(JSON.stringify({ ...data, schemaVersion: 2 })))!
+    expect(upgraded.routines.map(routine => routine.id)).toEqual(['legs', 'pull', 'push'])
+    expect(upgraded.routines[2].variations[0].exerciseIds).toEqual([...push.variations[0].exerciseIds, 'pec-deck'])
+    expect(upgraded.routines[2].exercises.map(exercise => exercise.id)).toEqual([...push.variations[0].exerciseIds, 'pec-deck'])
+  })
+
+  it('does not let an unreadable local copy outrank the account during sync', () => {
+    saveData(createSeedData())
+    localStorage.setItem('optimal-lifts:data', '{broken')
+    expect(loadData().sessions).toEqual([])
+    expect(getLocalDataUpdatedAt()).toBeNull()
   })
 })

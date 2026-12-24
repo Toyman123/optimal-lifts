@@ -1,61 +1,60 @@
-import { createHistorySessions, createSeedData, createStartingPointSessions } from './data'
-import type { AppData } from './types'
+import { createSeedData } from './data'
+import type { AppData, Routine } from './types'
 
 const KEY = 'optimal-lifts:data'
 const UPDATED_KEY = 'optimal-lifts:updated-at'
 const CLOUD_OWNER_KEY = 'optimal-lifts:cloud-owner'
+
+/** Brings pre-schema-3 routines up to date: adds missing starter items without undoing the user's own order or names. */
+function migrateRoutines(saved: Routine[], starters: Routine[]): Routine[] {
+  const retired: Record<string, string[]> = { pull: ['cable-row', 'curl'] }
+  const sameName = (a: { name: string }, b: { name: string }) => a.name.toLowerCase() === b.name.toLowerCase()
+  const starterFor = new Map(starters.map(starter => [saved.find(item => item.id === starter.id) ?? saved.find(item => sameName(item, starter) && !starters.some(other => other.id === item.id)), starter]))
+  const migrated = saved.map(routine => {
+    const starter = starterFor.get(routine)
+    if (!starter) return routine
+    const old = retired[starter.id] ?? []
+    const added = starter.exercises.filter(exercise => !routine.exercises.some(item => item.id === exercise.id))
+    return {
+      ...routine,
+      exercises: [...routine.exercises.map(exercise => old.includes(exercise.id) ? { ...exercise, archived: true } : exercise), ...added],
+      variations: [
+        ...routine.variations.map(variation => {
+          const current = starter.variations.find(item => item.id === variation.id || sameName(item, variation))
+          return current ? { ...variation, exerciseIds: [...variation.exerciseIds.filter(id => !old.includes(id)), ...current.exerciseIds.filter(id => !variation.exerciseIds.includes(id) && added.some(item => item.id === id))] } : variation
+        }),
+        ...starter.variations.filter(variation => !routine.variations.some(item => item.id === variation.id || sameName(item, variation))),
+      ],
+    }
+  })
+  return [...migrated, ...starters.filter(starter => ![...starterFor].some(([routine, match]) => routine && match === starter))]
+}
 
 export function normalizeData(input: unknown): AppData | null {
   try {
     const value = input as Partial<AppData> & { schemaVersion?: number }
     if (Array.isArray(value.routines) && Array.isArray(value.sessions)) {
       const seed = createSeedData()
-      const retiredStarterExercises: Record<string, string[]> = { pull: ['cable-row', 'curl'] }
-      const merged = seed.routines.map((starter) => {
-        const existing = value.routines!.find((routine) => routine.id === starter.id || routine.name.toLowerCase() === starter.name.toLowerCase())
-        if (!existing) return starter
-        // Current documents are user-owned. Starter migrations must not reset edits.
-        if (value.schemaVersion === 3) return existing
-        const exercises = existing.exercises.map(exercise => retiredStarterExercises[starter.id]?.includes(exercise.id) ? { ...exercise, archived: true } : exercise)
-        starter.exercises.forEach((exercise) => { if (!exercises.some((item) => item.id === exercise.id)) exercises.push(exercise) })
-        const variations = starter.variations.map((variation) => {
-          const prior = existing.variations.find(item => item.id === variation.id || item.name.toLowerCase() === variation.name.toLowerCase())
-          return prior ? { ...prior, id: variation.id, name: variation.name, exerciseIds: variation.exerciseIds } : variation
-        })
-        existing.variations.forEach((variation) => {
-          if (!variations.some(item => item.id === variation.id || item.name.toLowerCase() === variation.name.toLowerCase())) variations.push(variation)
-        })
-        return { ...existing, id: starter.id, exercises, variations }
-      })
-      if (value.schemaVersion === 3) merged.splice(0, merged.length, ...value.routines)
-      else value.routines.forEach((routine) => { if (!merged.some((item) => item.id === routine.id || item.name.toLowerCase() === routine.name.toLowerCase())) merged.push(routine) })
-      const sessions = value.sessions.filter(session => !session.id.startsWith('two-week-sample-'))
-      const startingVersion = value.startingDataVersion ?? 0
-      if (startingVersion < 1) {
-        createStartingPointSessions().forEach(session => { if (!sessions.some(existing => existing.id === session.id)) sessions.push(session) })
-      }
-      // v2: fill Sep 21 – Nov 7 history, only for accounts that kept the starting sessions,
-      // and never on a day the user already logged that routine.
-      if (startingVersion < 2 && sessions.some(session => session.id.startsWith('starting-2026-09-17-'))) {
-        createHistorySessions().forEach(session => {
-          if (!sessions.some(existing => existing.id === session.id || (existing.date === session.date && existing.routineId === session.routineId))) sessions.push(session)
-        })
-      }
-      return { schemaVersion: 3, sampleDataVersion: 1, startingDataVersion: 2, routines: merged, sessions, draft: value.draft, drafts: value.drafts, restSeconds: value.restSeconds, nextRoutineId: value.nextRoutineId ?? seed.nextRoutineId }
+      // Schema 3 documents belong to the user: loading must not reorder, rename, or drop anything.
+      const routines = value.schemaVersion === 3 ? value.routines : migrateRoutines(value.routines, seed.routines)
+      // Saved sessions are always returned exactly as stored, and examples are never added to them.
+      return { schemaVersion: 3, sampleDataVersion: 1, startingDataVersion: 2, routines, sessions: value.sessions, draft: value.draft, drafts: value.drafts, restSeconds: value.restSeconds, nextRoutineId: value.nextRoutineId ?? seed.nextRoutineId }
     }
   } catch { /* preserve a usable app when storage is malformed */ }
   return null
 }
 
+/** An empty log. Without a saved time, it can never replace newer workouts in the account during sync. */
+function startEmpty(): AppData {
+  try { localStorage.removeItem(UPDATED_KEY) } catch { /* storage is unavailable */ }
+  return createSeedData()
+}
+
 export function loadData(): AppData {
   try {
     const stored = localStorage.getItem(KEY)
-    if (!stored) {
-      const seed = createSeedData()
-      return { ...seed, sessions: [...createStartingPointSessions(), ...createHistorySessions()] }
-    }
-    return normalizeData(JSON.parse(stored)) ?? createSeedData()
-  } catch { return createSeedData() }
+    return (stored && normalizeData(JSON.parse(stored))) || startEmpty()
+  } catch { return startEmpty() }
 }
 
 export function saveData(data: AppData) {

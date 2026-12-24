@@ -26,4 +26,10 @@ describe('saved routines and exercise order', () => {
     const note = 'Incline Chest Press 70x'
     expect(reorderWorkoutNote(note, createSeedData().routines[0].exercises, ['pec-deck'])).toBe(note)
   })
+  it('keeps light and added loads when the order changes', () => {
+    const exercises = [{ id: 'fly', name: 'Fly', aliases: [], bodyweight: false }, { id: 'dip', name: 'Dip', aliases: [], bodyweight: true }]
+    const result = parseWorkoutNote(reorderWorkoutNote('Fly 5 lb x 12\nDip bw+5x8 bwx6', exercises, ['dip', 'fly']), exercises)
+    expect(result.issues).toEqual([])
+    expect(result.exercises.map(e => e.sets.map(s => [s.weight, s.reps]))).toEqual([[[5, 8], [0, 6]], [[5, 12]]])
+  })
 })

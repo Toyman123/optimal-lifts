@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estimatedOneRepMax, parseWorkoutNote } from './parser'
+import { estimatedOneRepMax, parseWorkoutNote, writeSet } from './parser'
 import type { Exercise } from './types'
 import { createSeedData } from './data'
 import { newlyLoggedExerciseIds } from './timer'
@@ -36,7 +36,8 @@ describe('workout parser', () => {
   it('resets explicit bodyweight and never carries load between exercises', () => {
     const result = parseWorkoutNote('Pull Up 15x8 bodyweight x6\nCable Row x10', exercises)
     expect(result.exercises[0].sets.map(s => s.weight)).toEqual([15, 0])
-    expect(result.exercises[1].sets[0].weight).toBe(0)
+    expect(result.exercises).toHaveLength(1)
+    expect(result.issues.map(issue => issue.kind)).toEqual(['incomplete'])
   })
 
   it('does not turn a load alone into a completed set', () => {
@@ -70,5 +71,69 @@ describe('workout parser', () => {
     expect(result.exercises[0].sets).toHaveLength(1)
     expect(result.issues.length).toBeGreaterThan(0)
     expect(newlyLoggedExerciseIds({ 'cable-row': 1 }, {})).toEqual(['cable-row'])
+  })
+})
+
+describe('realistic workout lines', () => {
+  const lifts: Exercise[] = [...exercises.map(item => item.id === 'cable-row' ? { ...item, aliases: ['c row', 'seated cable row'] } : item), { id: 'bench', name: 'Bench', aliases: [], bodyweight: false }, { id: 'press-2', name: 'Press 2', aliases: [], bodyweight: false }]
+  const read = (note: string) => {
+    const result = parseWorkoutNote(note, lifts)
+    return { sets: result.exercises.flatMap(entry => entry.sets.map(set => [set.weight, set.reps])), issues: result.issues.map(issue => issue.kind) }
+  }
+
+  it.each([
+    ['Bench 135 lbs x 8', [[135, 8]]],
+    ['Bench 135lbs x 8', [[135, 8]]],
+    ['Bench 135×8', [[135, 8]]],
+    ['Bench 135 3x8', [[135, 8], [135, 8], [135, 8]]],
+    ['Bench 225 5x5', Array(5).fill([225, 5])],
+    ['Bench 135 3 sets of 8', [[135, 8], [135, 8], [135, 8]]],
+    ['Bench 135x8, 225 5,5,5', [[135, 8], [225, 5], [225, 5], [225, 5]]],
+    ['Bench 135 8,8,6 155 5,5', [[135, 8], [135, 8], [135, 6], [155, 5], [155, 5]]],
+    ['Bench 3x12 @ 20, 2x10 @ 25', [[20, 12], [20, 12], [20, 12], [25, 10], [25, 10]]],
+    ['Bench 135x8,8,6', [[135, 8], [135, 8], [135, 6]]],
+    ['Bench 135x8, 145x6, 155x4', [[135, 8], [145, 6], [155, 4]]],
+    ['Bench 135x8\nx6', [[135, 8], [135, 6]]],
+    ['Bench 135x8 @ 9', [[135, 8]]],
+    ['Bench 135x8 2 RIR', [[135, 8]]],
+    ['Bench 1. 135x8', [[135, 8]]],
+    ['Bench 5 lb x 12', [[5, 12]]],
+    ['Bench 7.5x12', [[7.5, 12]]],
+    ['Bench 10 12,12,10', [[10, 12], [10, 12], [10, 10]]],
+    ['SeatedCableRow 130x10', [[130, 10]]],
+    ['Press 2 225x8', [[225, 8]]],
+    ['pull ups 10,8,7', [[0, 10], [0, 8], [0, 7]]],
+    ['pull ups bw 3x10', [[0, 10], [0, 10], [0, 10]]],
+    ['pull ups 25 8,8,6', [[25, 8], [25, 8], [25, 6]]],
+  ])('reads every set of %j without questions', (note, expected) => expect(read(note)).toEqual({ sets: expected, issues: [] }))
+
+  it.each([
+    'Bench 60kg x 5', 'Bench 60 kg 3x5', 'Bench 60x5 kg', 'Bench 315x5x3', 'Bench 5x5', 'Bench 3x12 @ 8', 'Bench x8', 'Bench 0x8',
+    'Bench 135x800', 'Bench 9999x8', 'Bench 135x8.5', 'Bench 12x50lbs', 'Bench 102,5x8', 'Bench set 2: 10x12', 'pull ups 3x10', 'pushdown 50x10',
+  ])('asks for a review instead of saving a guess for %j', note => {
+    const result = read(note)
+    expect(result.sets).toEqual([])
+    expect(result.issues).toHaveLength(1)
+  })
+
+  it.each([
+    'Bench 135x8 3 sets', 'Bench 135x8 for 3 sets', 'Bench 135 x 8 reps x 3 sets', 'Bench 135x8-10', 'Bench 135x8, 95', 'Bench 135x8 145 6',
+    'pull ups bw-20x8', 'pull ups assisted 40x8',
+  ])('flags leftover numbers in %j that may be a missed set', note => expect(read(note).issues).toEqual(['ambiguous']))
+
+  it('does not save another exercise as the lift above it', () => {
+    expect(read('Cable Row 130x10\nDeadlift 315x5')).toEqual({ sets: [[130, 10]], issues: ['unrecognized'] })
+    expect(read('Cable Row 130x10\nwarmup 95x10')).toEqual({ sets: [[130, 10], [95, 10]], issues: [] })
+  })
+
+  it('keeps earlier sets when the exercise is named again with only a comment', () => {
+    expect(read('Cable Row 130x10\nCable Row — felt strong')).toEqual({ sets: [[130, 10]], issues: [] })
+  })
+
+  it('reads back exactly what writeSet writes', () => {
+    for (const weight of [0, 2.5, 5, 10, 12.5, 135, 2000]) {
+      expect(read(`Bench ${writeSet(weight, 8, false)} ${writeSet(weight, 6, false)}`)).toEqual({ sets: [[weight, 8], [weight, 6]], issues: [] })
+      expect(read(`Pull Up ${writeSet(weight, 8, true)}`)).toEqual({ sets: [[weight, 8]], issues: [] })
+    }
   })
 })

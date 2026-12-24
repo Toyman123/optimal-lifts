@@ -39,7 +39,8 @@ export function validateExtractedWorkout(value: unknown, exercises: Exercise[]) 
     lines.push(exercise.name)
     for (const set of item.sets) {
       if (++total > 300 || !set || typeof set.weight !== 'number' || !Number.isFinite(set.weight) || set.weight < 0 || set.weight > 2000 || !Number.isInteger(set.reps) || set.reps < 1 || set.reps > 100) throw new Error('An extracted set has an invalid weight or rep count.')
-      lines.push(`${exercise.bodyweight ? 'bw+' : ''}${set.weight}x${set.reps}`)
+      // Whole loads up to 10 need a unit, or the parser cannot tell them from a set count.
+      lines.push(exercise.bodyweight ? `bw+${set.weight}x${set.reps}` : `${set.weight}${Number.isInteger(set.weight) && set.weight <= 10 ? ' lb ' : ''}x${set.reps}`)
     }
     lines.push('')
   }
