@@ -6,6 +6,13 @@ export const MAX_DELAY_MS = 15 * 60_000
 /** Each invocation waits at most this long before handing off to a fresh one (Vercel limit is 300s). */
 export const HOP_MS = 270_000
 
+/** Exact push hosts used by Chrome, Edge/Brave/Opera (FCM) and Firefox. */
+const PUSH_HOSTS = ['fcm.googleapis.com', 'updates.push.services.mozilla.com']
+/** Apple (Safari, iPhone) and Microsoft (Edge) document these as wildcards; the leading dot is required. */
+const PUSH_HOST_SUFFIXES = ['.push.apple.com', '.notify.windows.com']
+const MAX_ALERTS_PER_MINUTE = 30
+const recentAlerts = new Map<string, number[]>()
+
 export type PushSubscriptionJSON = { endpoint: string; expirationTime?: number | null; keys: { p256dh: string; auth: string } }
 export type RestAlertRequest = { subscription: PushSubscriptionJSON; alertId: string; dueAt: number; name: string }
 export type AuthUser = { id: string; user_metadata?: { rest_alert?: { id?: string } | null } }
@@ -15,15 +22,33 @@ export class PushError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
+/** Returns the normalized endpoint when it belongs to a real browser push service; throws PushError(400) otherwise. */
+export function pushEndpoint(value: unknown) {
+  const url = typeof value === 'string' && value.length <= 2048 && URL.canParse(value) ? new URL(value) : undefined
+  const allowed = url && url.protocol === 'https:' && !url.username && !url.password && !url.port
+    && (PUSH_HOSTS.includes(url.hostname) || PUSH_HOST_SUFFIXES.some(suffix => url.hostname.endsWith(suffix)))
+  if (!allowed) throw new PushError(400, 'A valid push subscription is required.')
+  // Send to the parsed form, so web-push cannot read a trick URL differently than this check did.
+  return url.href
+}
+
+/** Per-instance limit on scheduled alerts; the durable one is in _quota.ts. */
+export function checkAlertRate(userId: string, now = Date.now()) {
+  const recent = (recentAlerts.get(userId) ?? []).filter(time => now - time < 60_000)
+  if (recent.length >= MAX_ALERTS_PER_MINUTE) throw new PushError(429, 'Too many rest alerts at once. Try again in a minute.')
+  recent.push(now); recentAlerts.set(userId, recent)
+}
+
 /** Validates the request body; throws PushError(400) when anything is off. */
 export function parseRestAlert(body: unknown, now = Date.now()): RestAlertRequest {
   const value = (typeof body === 'string' ? JSON.parse(body) : body) as Partial<RestAlertRequest> | null
   const sub = value?.subscription
-  if (!sub || typeof sub.endpoint !== 'string' || !sub.endpoint.startsWith('https://') || typeof sub.keys?.p256dh !== 'string' || typeof sub.keys?.auth !== 'string') throw new PushError(400, 'A valid push subscription is required.')
+  if (!sub || typeof sub.keys?.p256dh !== 'string' || typeof sub.keys?.auth !== 'string' || sub.keys.p256dh.length > 200 || sub.keys.auth.length > 100) throw new PushError(400, 'A valid push subscription is required.')
+  const endpoint = pushEndpoint(sub.endpoint)
   if (typeof value.alertId !== 'string' || !value.alertId || value.alertId.length > 120) throw new PushError(400, 'A valid alert id is required.')
   if (typeof value.dueAt !== 'number' || !Number.isFinite(value.dueAt) || value.dueAt < now - 30_000 || value.dueAt > now + MAX_DELAY_MS) throw new PushError(400, 'The alert time must be within the next 15 minutes.')
   const name = typeof value.name === 'string' ? value.name.slice(0, 80) : ''
-  return { subscription: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, alertId: value.alertId, dueAt: value.dueAt, name }
+  return { subscription: { endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, alertId: value.alertId, dueAt: value.dueAt, name }
 }
 
 export function bearerToken(req: { headers: Record<string, unknown> }) {
@@ -48,7 +73,7 @@ export async function sendRestPush(alert: RestAlertRequest, env: Record<string, 
   if (!publicKey || !privateKey) throw new PushError(503, 'Push notifications are not configured.')
   webpush.setVapidDetails('https://optimal-lifts.vercel.app', publicKey, privateKey)
   const body = alert.name ? `Ready for your next ${alert.name} set.` : 'Ready for your next set.'
-  await webpush.sendNotification(alert.subscription, JSON.stringify({ title: 'Rest complete', body }), { TTL: 60, urgency: 'high' })
+  await webpush.sendNotification(alert.subscription, JSON.stringify({ title: 'Rest complete', body }), { TTL: 60, urgency: 'high', timeout: 10_000 })
 }
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))

@@ -5,7 +5,7 @@ Sign-in is required. Each user's workouts are stored in Supabase; the browser ke
 If your old project URL stops resolving, the free-tier project was paused and deleted. Create a new project and repeat these steps.
 
 1. Create a Supabase project.
-2. Open **SQL Editor**, paste the contents of `supabase/migrations/001_user_workout_data.sql`, and run it once.
+2. Open **SQL Editor**, paste the contents of `supabase/migrations/001_user_workout_data.sql`, and run it once. Then do the same with `supabase/migrations/002_api_usage_limits.sql`, which adds daily and per-minute limits per user for the server endpoints. The app works without the second file, but those limits then only hold within a single server instance.
 3. In **Authentication → URL Configuration**, set the production Vercel URL as the Site URL. Add `http://127.0.0.1:5173/**` as an additional redirect URL for local development.
 4. In **Authentication → Sign In / Providers**, keep Email enabled. To support the “Continue with Google” button, enable Google and add a Google OAuth client ID and secret. In Google Cloud, use the Supabase callback URL shown on that provider screen as the authorized redirect URI.
 5. Copy the Project URL and Publishable key from the Supabase project settings.
