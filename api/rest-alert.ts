@@ -1,6 +1,6 @@
 import { waitUntil } from '@vercel/functions'
 import { consumeQuota } from './_quota.js'
-import { PushError, bearerToken, checkAlertRate, fetchUser, parseRestAlert, runRestAlert } from './_push.js'
+import { PushError, bearerToken, checkAlertRate, fetchUser, handOffAlert, isHandOff, parseRestAlert, runRestAlert } from './_push.js'
 
 /** Schedules a rest-complete push notification so it arrives even when the phone is locked. */
 export default async function handler(req: any, res: any) {
@@ -9,12 +9,14 @@ export default async function handler(req: any, res: any) {
     const alert = parseRestAlert(req.body)
     const token = bearerToken(req)
     const user = await fetchUser(token)
-    checkAlertRate(user.id)
-    const quota = await consumeQuota(`Bearer ${token}`, 'rest_alert')
-    if (quota === 'unavailable') throw new PushError(503, 'Rest alerts are temporarily unavailable.')
-    if (quota !== 'ok') throw new PushError(429, 'Too many rest alerts. Try again later.')
-    const continueUrl = `https://${req.headers.host}/api/rest-alert`
-    const handOff = () => fetch(continueUrl, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(alert) })
+    // A long rest continues in a second invocation, which was already counted by the first.
+    if (!isHandOff(req.headers['x-rest-alert-hand-off'], alert, user.id)) {
+      checkAlertRate(user.id)
+      const quota = await consumeQuota(`Bearer ${token}`, 'rest_alert')
+      // Alerts cost nothing to send, so if the durable limit cannot be checked ('unavailable') the in-memory one is enough.
+      if (quota === 'minute' || quota === 'day') throw new PushError(429, 'Too many rest alerts. Try again later.')
+    }
+    const handOff = () => handOffAlert(alert, token, user.id)
     waitUntil(runRestAlert(alert, token, handOff).catch(error => console.error('rest alert failed', error instanceof Error ? error.message : error)))
     res.status(202).json({ scheduled: true })
   } catch (error) {

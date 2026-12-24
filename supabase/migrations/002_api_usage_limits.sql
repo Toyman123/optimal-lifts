@@ -3,7 +3,7 @@
 create table if not exists public.api_usage (
   user_id uuid not null references auth.users(id) on delete cascade,
   kind text not null,
-  day date not null default current_date,
+  day date not null default (now() at time zone 'utc')::date,
   day_count integer not null default 0,
   minute_start timestamptz not null default now(),
   minute_count integer not null default 0,
@@ -23,6 +23,8 @@ set search_path = ''
 as $$
 declare
   v_user uuid := auth.uid();
+  -- Always UTC: the session time zone can be chosen by the caller (Prefer: timezone=...).
+  v_today date := (now() at time zone 'utc')::date;
   v_per_minute integer;
   v_per_day integer;
   v_usage public.api_usage;
@@ -38,15 +40,15 @@ begin
     else raise exception 'Unknown usage kind' using errcode = '22023';
   end case;
 
-  insert into public.api_usage (user_id, kind) values (v_user, p_kind)
+  insert into public.api_usage (user_id, kind, day) values (v_user, p_kind, v_today)
   on conflict (user_id, kind) do nothing;
 
   -- The row lock makes simultaneous requests count one at a time.
   select * into v_usage from public.api_usage
   where user_id = v_user and kind = p_kind for update;
 
-  if v_usage.day <> current_date then
-    v_usage.day := current_date;
+  if v_usage.day < v_today then
+    v_usage.day := v_today;
     v_usage.day_count := 0;
   end if;
   if v_usage.minute_start <= clock_timestamp() - interval '1 minute' then

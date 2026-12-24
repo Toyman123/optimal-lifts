@@ -1,5 +1,8 @@
+import { createECDH, randomBytes } from 'node:crypto'
+import https from 'node:https'
+import webpush from 'web-push'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { HOP_MS, PushError, parseRestAlert, pushEndpoint, runRestAlert } from './_push'
+import { HOP_MS, PushError, parseRestAlert, pushEndpoint, runRestAlert, sendRestPush } from './_push'
 
 const subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'p', auth: 'a' } }
 const env = { VITE_SUPABASE_URL: 'https://db.example.com', VITE_SUPABASE_PUBLISHABLE_KEY: 'pk' }
@@ -34,11 +37,42 @@ describe('pushEndpoint', () => {
     'https://fcm.googleapis.com.example.com/abc', 'https://evilfcm.googleapis.com/abc', 'https://storage.googleapis.com/abc',
     'https://evilpush.apple.com/abc', 'https://push.apple.com.example.com/', 'https://evil-notify.windows.com/',
     'https://example.com/#.push.apple.com', 'https://example.com/?.notify.windows.com', 'https://example.com\\.push.apple.com/',
+    'https://.push.apple.com/', 'https://a..push.apple.com/', 'https://-a.push.apple.com/', 'https://a_b.push.apple.com/',
     'https://', '', undefined, { href: 'https://fcm.googleapis.com/' }, `https://fcm.googleapis.com/${'x'.repeat(2048)}`,
   ])('rejects %s', endpoint => expect(() => pushEndpoint(endpoint)).toThrow(PushError))
 
   it('normalizes a URL that other parsers could read as a different host', () => {
     expect(pushEndpoint('https://fcm.googleapis.com\\@example.com/')).toBe('https://fcm.googleapis.com/@example.com/')
+  })
+})
+
+describe('where web-push really connects', () => {
+  const device = createECDH('prime256v1'); device.generateKeys()
+  const keys = { p256dh: device.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') }
+  const vapid = webpush.generateVAPIDKeys()
+  const pushEnv = { VITE_VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey }
+  /** Sends through the real library with the network replaced, and returns the host it tried to reach. */
+  async function connectedHost(endpoint: string, validate: boolean) {
+    const request = vi.spyOn(https, 'request').mockImplementation((() => { throw new Error('no network') }) as never)
+    const body = { subscription: { endpoint, keys }, alertId: 'x', dueAt: Date.now(), name: '' }
+    try {
+      const alert = validate ? parseRestAlert(body) : body
+      await sendRestPush(alert, pushEnv).catch(() => undefined)
+      return (request.mock.calls[0]?.[0] as unknown as { hostname?: string })?.hostname
+    } finally { request.mockRestore() }
+  }
+  // The six characters url.parse treats as the end of a host, plus the full-width forms that normalize to them.
+  const separators = [';', "'", '`', '{', '}', '"', '；', '＇', '｀', '｛', '｝', '＂']
+  it.each(separators)('refuses a host hidden before %s', async separator => {
+    for (const suffix of ['.push.apple.com', '.notify.windows.com']) {
+      await expect(connectedHost(`https://internal.example.com${separator}${suffix}/admin`, true)).rejects.toThrow(PushError)
+    }
+  })
+  it('would reach the hidden host without the check', async () => {
+    expect(await connectedHost('https://internal.example.com;.push.apple.com/admin', false)).toBe('internal.example.com')
+  })
+  it.each(['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com', 'wns2-by3p.notify.windows.com'])('reaches %s', async host => {
+    expect(await connectedHost(`https://${host}/abc?token=a%2bb`, true)).toBe(host)
   })
 })
 
