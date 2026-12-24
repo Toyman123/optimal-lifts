@@ -1,0 +1,324 @@
+/* Vintage look: aged paper page, ruled notebook paper, film photo of the gym floor.
+   IM Fell for headings, Courier Prime for exercise names and figures, Reenie Beanie for
+   short workout text only (1.6rem and up), Host Grotesk for everything else.
+   Paper stays light in the dark theme. See APP_THEME_ROLLBACK.md to go back. */
+@font-face{font-family:"IM Fell";src:url("./assets/im-fell-dw-pica-400-latin.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("./assets/courier-prime-400-latin.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("./assets/courier-prime-700-latin.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Reenie Beanie";src:url("./assets/reenie-beanie-400-latin.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Host Grotesk";src:url("./assets/host-grotesk-latin.woff2") format("woff2");font-weight:300 800;font-display:swap}
+
+:root:not(:has(.landing-classic)){
+  color-scheme:light dark;
+  --bg:light-dark(#e8dbc0,#1c130d);--ink:light-dark(#2b1a10,#f3e6cc);--muted:light-dark(#5f4734,#c7b194);--line:light-dark(#c4b18e,#4d3a2e);
+  --edge:light-dark(#8d7459,#96805f);--tint:light-dark(#dccba8,#2a1d14);--danger:light-dark(#7a2c0c,#f0b492);
+  --bar:light-dark(#2b1a10,#3a281b);--on-bar:#f7eeda;--amber:#f4bd4f;--pen:#1d3f8f;--rule:#a9bfc9;
+  --serif:"IM Fell",Georgia,serif;--type:"Courier Prime","Courier New",monospace;--hand:"Reenie Beanie",cursive;--sans:"Host Grotesk",system-ui,sans-serif;
+  --lift:0 1px 2px rgb(43 26 16/.28),0 18px 30px -18px rgb(43 26 16/.6);
+  --holes:radial-gradient(circle at 50% 50%,#3d3a33 0 5.5px,transparent 6.5px) 0 9px/30px 26px repeat-x;
+  --canvas:var(--bg);--canvas-deep:var(--tint);--surface:var(--bg);--surface-soft:var(--tint);--mint:var(--ink);--forest:var(--ink);--lime:var(--ink);--lime-soft:var(--tint);--shadow:var(--lift);
+  --site-font:var(--sans);--radius:3px;--radius-lg:3px;
+  font-family:var(--sans);background:var(--bg);color:var(--ink);scrollbar-color:var(--edge) var(--bg);
+}
+/* Grain sits under the text as part of the page colour, so it costs nothing while scrolling. */
+body:has(.app-shell,.auth-gate,.landing-premium){background:linear-gradient(color-mix(in srgb,var(--bg) 93%,transparent) 0 0),url("./assets/grain.webp") var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+::selection{background:#ffd977;color:#2b1a10}
+
+/* Anything made of paper: light in both themes. */
+:is(.app-shell,.auth-gate) :is(.training-focus-body>div,.routine-list,.routine-menu>div,.workout-notes,.exercise-log,.inline-order,.chart-card,.timeline,.history-mini,.sheet,.chat-bubble.coach,.rest-settings),.auth-card.panel{
+  color-scheme:light;--bg:#f8f0da;--ink:#2b1a10;--muted:#5f4734;--line:#cdb98f;--edge:#8d7459;--tint:#ecdfbf;--danger:#7a2c0c;--bar:#2b1a10;
+  --surface:var(--bg);--surface-soft:var(--tint);--canvas:var(--bg);--mint:var(--ink);
+  background-color:var(--bg);color:var(--ink);border:0;border-radius:3px;box-shadow:var(--lift);
+}
+
+/* ---------- Shared pieces ---------- */
+:is(.app-shell,.auth-gate){background:none;color:var(--ink);font:400 1rem/1.5 var(--sans)}
+:is(.app-shell,.auth-gate) :is(h1,h2,h3){font-family:var(--serif);font-weight:400;letter-spacing:-.012em;line-height:1.1;text-wrap:balance}
+:is(.app-shell,.auth-gate,.landing-premium) :focus-visible{outline:2.5px solid var(--ink);outline-offset:3px;border-radius:3px}
+:is(.app-shell,.auth-gate) :is(.primary-button,.secondary-button,.danger-button,.icon-button,.back-button,.choice-button,.text-link){min-height:44px;border-radius:3px;font:500 1rem/1.2 var(--sans);letter-spacing:0;box-shadow:none;transition:background .2s,border-color .2s}
+:is(.app-shell .page,.app-shell,.auth-gate) :is(.primary-button,.danger-button){padding:0 18px;border:1.5px solid var(--ink);border-radius:3px;background:var(--ink);color:var(--bg);font-weight:500}
+:is(.app-shell .page,.app-shell,.auth-gate) :is(.primary-button,.danger-button):hover:not(:disabled){background:color-mix(in oklab,var(--ink) 84%,var(--bg));box-shadow:none}
+:is(.app-shell .page,.app-shell,.auth-gate) :is(.secondary-button,.icon-button,.back-button,.choice-button){border:1.5px solid var(--edge);border-radius:3px;background:none;color:var(--ink)}
+:is(.app-shell .page,.app-shell,.auth-gate) :is(.secondary-button,.icon-button,.back-button,.choice-button):hover:not(:disabled){background:none;border-color:var(--ink)}
+.app-shell .icon-button{min-width:44px;padding:0 10px}
+.app-shell .text-link{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+.app-shell .text-link:hover:not(:disabled){text-decoration-thickness:2px}
+:is(.app-shell,.auth-gate) button:disabled{opacity:.55}
+:is(.app-shell,.auth-gate) :is(input,select,textarea){min-height:44px;border:1.5px solid var(--edge);border-radius:3px;background:var(--bg);color:var(--ink);font:400 1rem/1.4 var(--sans);caret-color:var(--ink)}
+:is(.app-shell,.auth-gate) :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+:is(.app-shell,.auth-gate) :is(input,select,textarea):focus{border-color:var(--ink);box-shadow:none}
+.app-shell summary{min-height:44px;align-content:center}
+.app-shell .eyebrow{margin:0 0 4px;color:var(--muted);font:400 1rem/1.4 var(--sans);letter-spacing:0;text-transform:lowercase}.app-shell .eyebrow::first-letter{text-transform:uppercase}
+.app-shell .panel{border:0;border-radius:3px}
+.brand-lockup,.app-shell .desktop-rail .brand-lockup{color:var(--ink);font:400 1.5rem/1 var(--serif);letter-spacing:-.01em}
+.brand-lockup{min-height:44px}
+
+/* Lumi Cam style bar: dark strip, amber choice. */
+.app-shell :is(.routine-tabs,.entry-switch,.progress-page .metric-switch){display:flex;flex-wrap:nowrap;width:fit-content;max-width:100%;gap:0;padding:4px;border:0;border-radius:4px;background:var(--bar)}
+.app-shell .routine-tabs{flex-wrap:wrap}
+.app-shell :is(.routine-tabs,.entry-switch,.progress-page .metric-switch)>button{min-height:44px;padding:0 22px;border:0;border-radius:2px;background:none;color:var(--on-bar);font:500 1rem/1.2 var(--sans);box-shadow:none}
+.app-shell .routine-tabs>button:hover,.app-shell :is(.entry-switch,.progress-page .metric-switch)>button:hover:not(.active):not(:disabled){color:#fff;background:#4d3626}
+.app-shell :is(.entry-switch,.progress-page .metric-switch)>button.active{background:var(--amber);color:#1a120c}
+.app-shell .routine-tabs>button[aria-pressed=true],.app-shell .routine-tabs>button[aria-pressed=true]:hover{background:none;color:#1a120c}
+.app-shell .routine-tab-highlight{border-radius:2px;background:var(--amber);box-shadow:none}
+.app-shell :is(.routine-tabs,.entry-switch,.metric-switch,.bottom-nav,.rest-dock) :focus-visible,.app-shell .workout-dock:focus-visible{outline-color:var(--on-bar);outline-offset:-4px}
+.app-shell :is(.entry-switch,.metric-switch) .active:focus-visible,.app-shell .routine-tabs [aria-pressed=true]:focus-visible{outline-color:#1a120c}
+
+/* ---------- Frame ---------- */
+.app-shell{--stage:100vw}
+.app-shell .main-stage{overflow-x:clip}
+.app-shell .training-page{position:relative;isolation:isolate}
+.app-shell .page{max-width:1120px;padding:40px 42px 55px}
+.app-shell .page-header{margin-bottom:26px}
+.app-shell .page-header h1,.app-shell .dashboard-heading h1{font-size:clamp(2.5rem,1.9rem + 2vw,3.6rem);font-weight:400;letter-spacing:-.018em}
+.app-shell .mobile-topbar{height:60px;padding:0 20px;background:none}
+.app-shell .mobile-topbar .brand-lockup{font-size:1.5rem}
+.app-shell .bottom-nav{left:10px;right:10px;bottom:10px;padding:4px 4px max(4px,env(safe-area-inset-bottom));border:0;border-radius:4px;background:var(--bar);backdrop-filter:none;box-shadow:0 10px 22px -8px rgb(20 12 7/.6)}
+.app-shell .bottom-nav .nav-item{min-height:56px;gap:4px;border-radius:2px;color:var(--on-bar);font:500 .8125rem/1.2 var(--sans)}
+.app-shell .bottom-nav .nav-item.active{background:var(--amber);color:#1a120c}
+.app-shell .nav-icon i{display:none}
+.app-shell .workout-dock,.app-shell .rest-dock,.app-shell .rest-dock.complete{border:0;border-radius:4px;background:var(--bar);color:var(--on-bar);backdrop-filter:none;box-shadow:0 10px 24px -8px rgb(20 12 7/.65)}
+.app-shell .workout-dock{padding:9px 10px 9px 16px}
+.app-shell .dock-art{display:none}
+.app-shell .workout-dock strong{font:400 1.5rem/1.1 var(--serif)}
+.app-shell .workout-dock small{margin-top:3px;color:#dccba8;font-size:.875rem}
+.app-shell .dock-play{width:44px;height:44px;border-radius:3px;background:var(--amber);color:#1a120c}
+.app-shell .rest-label,.app-shell .rest-label>svg{color:var(--on-bar)}
+.app-shell .rest-label{min-height:44px}
+.app-shell .rest-label>span{color:#dccba8;font:400 .875rem/1.3 var(--sans)}
+.app-shell .rest-label strong{margin-top:1px;color:#fff;font:700 1.9rem/1 var(--type);letter-spacing:-.04em}
+.app-shell .rest-actions button{min-width:44px;min-height:44px;padding:0 8px;border:1.5px solid #8d7459;border-radius:3px;background:none;color:var(--on-bar);font:500 1rem/1 var(--sans);display:inline-grid;place-items:center}
+.app-shell .rest-actions button:hover{background:#4d3626}
+.app-shell .rest-dock.complete{background:var(--amber)}
+.app-shell .rest-dock.complete :is(.rest-label,.rest-label>svg,.rest-label>span,.rest-label strong,.rest-actions button){color:#1a120c}
+.app-shell .rest-dock.complete .rest-actions button{border-color:#6b4a14}.app-shell .rest-dock.complete .rest-actions button:hover{background:#e3a937}
+.app-shell .rest-dock.complete .rest-label>span{white-space:normal}
+.app-shell .rest-dock.complete :focus-visible{outline-color:#1a120c}
+.app-shell .toast{border:0;border-radius:3px;background:#2b1a10;color:var(--on-bar);font-size:1rem;box-shadow:0 0 0 1px #6d5540,var(--lift)}.app-shell .toast>span{display:flex;color:var(--amber)}
+
+/* ---------- Dashboard ---------- */
+.app-shell .dashboard-heading{align-items:flex-end;margin-bottom:26px}
+.app-shell .home-date{padding-bottom:8px;color:var(--muted);font:400 1.0625rem/1.2 var(--type)}
+.app-shell .training-focus{display:flex;flex-direction:column;align-items:flex-start;min-height:560px;margin:0;padding:24px;border:0;border-radius:3px;background:#a08d78 url("./assets/scene-gym.webp") 0 45%/cover;box-shadow:none}
+.app-shell .training-focus-body{display:block;width:min(100%,440px);margin:auto 3% auto auto;padding:0;rotate:-1.1deg;color-scheme:light}
+.app-shell .training-focus-body>div{--bg:#f8f0da;padding:52px 28px 100px 66px;background:var(--holes),linear-gradient(90deg,transparent 46px,#d9776a 46px 47.5px,transparent 47.5px),var(--bg);box-shadow:0 2px 3px rgb(0 0 0/.35),0 30px 46px -22px rgb(0 0 0/.75)}
+.app-shell .focus-status{color:var(--muted);font-size:1rem}.app-shell .focus-status i,.app-shell .routine-status i{display:none}
+.app-shell .training-focus h2{margin:2px 0 6px;color:var(--ink);font-size:clamp(3.4rem,2.8rem + 2vw,4.8rem);font-weight:400;letter-spacing:-.02em;line-height:1.02}
+.app-shell .focus-last{max-width:none;border-bottom:1px solid var(--rule);color:var(--pen);font:400 1.9rem/40px var(--hand)}
+.app-shell .session-launch{position:relative;display:flex;flex-direction:row;justify-content:center;gap:12px;width:calc(100% - 94px);min-height:54px;margin:-76px 28px 22px 66px;padding:0 18px;border-radius:3px;background:#2b1a10;color:#f8f0da}
+.app-shell .session-launch:hover{background:#463122}
+.app-shell .session-launch>span:first-child{color:inherit;font:500 1.125rem/1 var(--sans)}
+.app-shell .launch-circle,.app-shell .session-launch:hover .launch-circle{width:22px;height:22px;background:none;color:inherit;box-shadow:none}.app-shell .launch-circle svg{width:22px}
+.app-shell .session-launch:focus-visible{outline-color:#2b1a10}
+
+/* ---------- Workouts: one notebook page ---------- */
+.app-shell .routine-list{gap:0;padding:44px 0 26px;background:var(--holes),linear-gradient(90deg,transparent 62px,#d9776a 62px 63.5px,transparent 63.5px),var(--bg)}
+.app-shell .routine-row{min-height:92px;padding:0 14px 0 0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;box-shadow:none}
+.app-shell .routine-row:is(:hover,:focus-within){box-shadow:none;border-color:var(--rule)}
+.app-shell .routine-row:has([open]){z-index:3}
+.app-shell .routine-open{align-self:stretch;gap:0;padding:12px 10px 12px 0}
+.app-shell .routine-index{flex:none;width:62px;text-align:center;color:var(--muted);font:400 1.0625rem/1 var(--type)}
+.app-shell .routine-name{padding-left:22px;color:var(--ink);font:400 2.5rem/1.05 var(--serif);letter-spacing:-.015em}
+.app-shell .routine-status{margin-left:22px;color:var(--pen);font:400 1.75rem/1 var(--hand)}
+.app-shell .routine-arrow,.app-shell .routine-open:hover .routine-arrow{width:44px;height:44px;background:none;color:var(--ink)}
+.app-shell .routine-menu>summary{width:44px;height:44px;border-radius:3px;color:var(--ink)}
+.app-shell .routine-menu>summary:hover,.app-shell .routine-menu[open]>summary{background:var(--tint);color:var(--ink)}
+.app-shell .routine-menu>div{min-width:200px;padding:6px;background:#fdf8e8;box-shadow:0 0 0 1px #cdb98f,var(--lift)}
+.app-shell .routine-menu button{min-height:46px;padding:0 12px;border-radius:2px;color:var(--ink);font-size:1rem}.app-shell .routine-menu button:hover:not(:disabled){background:var(--tint)}
+.app-shell .add-routine-drawer>summary{min-height:46px;padding:0 18px;border:1.5px solid var(--edge);border-radius:3px;background:none;color:var(--ink);font-size:1rem;font-weight:500}.app-shell .add-routine-drawer>summary:hover{border-color:var(--ink);background:none}
+.app-shell .add-routine-drawer .inline-create{padding:18px 0 0;border:0;border-radius:0;background:none}.app-shell .inline-create label{font-size:1rem}.app-shell .add-routine-drawer .inline-create input{border-radius:3px}
+.app-shell .archive-drawer{border-color:var(--line);color:var(--ink);font-size:1rem}.app-shell .archive-drawer summary{align-items:center;padding:12px 0}.app-shell .archive-drawer>button{min-height:52px;padding:0 4px;align-items:center;border-color:var(--line)}
+
+/* ---------- Logging ---------- */
+.app-shell .training-top{margin-bottom:18px}
+.app-shell .back-button{gap:8px;padding:0 14px}
+.app-shell .save-status{color:var(--muted);font-size:.9375rem}.app-shell .save-status i{display:none}
+.app-shell .training-heading{align-items:flex-end;margin-bottom:20px}
+.app-shell .training-heading h1{font-size:clamp(2.7rem,2.2rem + 2vw,3.8rem);line-height:1}
+.app-shell .training-heading>.primary-button{margin-left:auto;flex:none}
+.app-shell .training-toolbar{gap:12px 20px;margin-bottom:18px}
+.app-shell .training-toolbar label{color:var(--muted);font-size:1rem}
+.app-shell .training-toolbar :is(input,select){max-width:200px;padding:0 10px;background:none;font-size:1rem}.app-shell .training-toolbar select{background:var(--bg)}
+.app-shell .entry-switch{margin:0 0 22px}
+.app-shell .manual-rest{margin:0 0 28px;padding:14px 0;border-block:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+.app-shell .manual-rest>div{color:var(--ink);font-size:1rem}.app-shell .manual-rest strong{font-weight:600}
+.app-shell .manual-rest select{min-height:44px;padding:0 10px;font-size:1rem;background:var(--bg)}
+.app-shell .form-error,.app-shell .coach-error{padding:12px 14px;border:1.5px solid var(--danger);border-radius:3px;background:none;color:var(--danger);font-size:1rem;margin-bottom:18px}
+
+/* The notebook, lying on the gym floor. The photo runs edge to edge behind it. */
+.app-shell .workout-notes{position:relative;width:min(100%,620px);--right:max(42px,(var(--stage) - 1120px)/2 + 42px);margin:44px 32px 84px auto;padding:46px 26px 20px 66px;background:var(--holes),linear-gradient(90deg,transparent 50px,#d9776a 50px 51.5px,transparent 51.5px),var(--bg);box-shadow:0 2px 3px rgb(0 0 0/.35),0 30px 46px -22px rgb(0 0 0/.75)}
+.app-shell .training-page:has(.workout-notes){--gym:url("./assets/scene-gym.webp")}
+.app-shell .workout-notes::before{content:"";position:absolute;z-index:-1;inset:-44px calc(-32px - var(--right)) -44px auto;width:var(--stage);background:#a08d78 var(--gym) 0 0/cover}
+.app-shell .workout-notes>label{color:var(--ink);font:400 1.9rem/1.1 var(--serif);letter-spacing:-.01em}
+.app-shell .workout-notes>p{margin:6px 0 16px;color:var(--muted);font-size:1rem;line-height:1.45}
+.app-shell .workout-notes>textarea{display:block;width:100%;min-height:400px;padding:0;border:0;border-radius:0;resize:vertical;field-sizing:content;background:repeating-linear-gradient(transparent 0 39px,var(--rule) 39px 40px) local;color:var(--pen);font:400 2.1rem/40px var(--hand);caret-color:var(--pen)}
+.app-shell .workout-notes>textarea:focus-visible{outline:1.5px solid var(--edge);outline-offset:6px}
+.app-shell .workout-notes>footer{margin-top:18px}.app-shell .workout-notes>footer>span{color:var(--muted);font-size:.9375rem}
+.app-shell .gemini-entry{margin-top:16px;padding-top:6px;border-color:var(--line);font-size:1rem;line-height:1.5}
+.app-shell .gemini-entry summary{color:var(--ink);font-weight:500}
+.app-shell .gemini-entry p{color:var(--muted);font-size:.9375rem}.app-shell .gemini-entry [role=alert]{color:var(--danger)}
+.app-shell .gemini-entry textarea{margin:6px 0 10px;padding:10px 12px;font-size:1rem}
+.app-shell .gemini-entry :is(.primary-button,.secondary-button){min-height:44px;margin:0;padding:0 16px}
+.app-shell .gemini-entry h3{margin-top:18px;font-size:1.4rem}
+.app-shell .gemini-entry pre{margin:10px 0 14px;color:var(--ink);font:700 1.0625rem/1.5 var(--type)}
+
+/* Set entry: a typed name, handwritten sets on ruled lines. */
+.app-shell .exercise-stack{gap:18px}
+.app-shell .exercise-log{padding:20px 24px 16px}
+.app-shell .exercise-log>header{align-items:flex-start;margin-bottom:10px;padding:0}
+.app-shell .exercise-symbol{display:none}
+.app-shell .exercise-log h2{font:700 1.25rem/1.25 var(--type);letter-spacing:-.02em}
+.app-shell .exercise-log header p{margin-top:3px;color:var(--muted);font:400 .9375rem/1.35 var(--type);letter-spacing:-.02em}
+.app-shell .exercise-log :is(header,footer) .text-link{min-height:44px;padding:0;font-size:1rem}
+.app-shell .exercise-log header .text-link{margin-top:-9px}
+.app-shell .exercise-history{margin:0 0 12px;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--muted);font-size:.9375rem}
+.app-shell .exercise-history strong{color:var(--pen);font:400 1.75rem/1.2 var(--hand)}
+.app-shell :is(.log-set-head,.log-set-row){grid-template-columns:30px minmax(60px,1fr) minmax(50px,.8fr) 44px 44px;gap:8px}
+.app-shell .log-set-head{padding-bottom:4px;border-color:var(--rule);color:var(--muted);font-size:.9375rem}.app-shell .log-set-head span:nth-child(2),.app-shell .log-set-head span:nth-child(3){text-align:center}
+.app-shell .log-set-row{min-height:50px;padding:0;border-bottom:1px solid var(--rule)}
+.app-shell .log-set-row>span{padding-left:4px;color:var(--muted);font:400 1.0625rem/1 var(--type)}
+.app-shell .log-set-row input{height:49px;padding:0;border:0;border-radius:0;background:none;color:var(--pen);font:400 2.2rem/49px var(--hand)}
+.app-shell .log-set-row input::placeholder{color:#6b7c9d}
+.app-shell .log-set-row input:focus-visible{outline-offset:-3px}
+.app-shell .log-set-row.is-complete{background:#ffe9a8}.app-shell .log-set-row.is-complete input{background:none;color:var(--pen)}
+.app-shell :is(.set-check,.delete-set){min-width:44px;min-height:44px;padding:0}
+.app-shell .set-check>span{width:26px;height:26px;border:1.75px solid var(--ink);border-radius:2px}
+.app-shell .set-check[aria-pressed=true] svg{width:26px;height:26px;padding:4px;border-radius:2px;background:var(--ink);color:#f8f0da}
+.app-shell .delete-set{color:var(--muted);font-size:1.15rem}
+.app-shell .exercise-log>footer{gap:16px;margin-top:12px}.app-shell .exercise-log footer .secondary-button{min-height:44px;padding:0 14px;font-size:1rem}.app-shell .exercise-log footer>span{color:var(--muted);font-size:.9375rem}
+.app-shell .add-exercise{background:none;padding:0;box-shadow:none}
+.app-shell .training-summary{padding:4px 0 0 6px;border:0;background:none;box-shadow:none}
+.app-shell .training-summary>svg{display:none}
+.app-shell .training-summary h2{font-size:1.9rem}.app-shell .training-summary p{color:var(--muted);font-size:1rem;line-height:1.5}
+.app-shell .training-summary>strong{font:700 2.6rem/1.1 var(--type);letter-spacing:-.04em}.app-shell .training-summary>strong small{color:var(--muted);font:400 1rem/1.2 var(--sans);letter-spacing:0}
+.app-shell .rest-settings{margin:0 0 26px;padding:24px}.app-shell .rest-settings h2{font-size:1.8rem}.app-shell .rest-settings p{color:var(--muted);font-size:1rem;line-height:1.5}
+.app-shell .rest-settings label{font:700 1.0625rem/1.3 var(--type);letter-spacing:-.02em;border-color:var(--line)}.app-shell .rest-settings select{font-size:1rem}
+.app-shell .inline-order{padding:24px}.app-shell .inline-order h2{font-size:1.8rem}.app-shell .inline-order p{color:var(--muted);font-size:1rem}
+
+/* ---------- Progress ---------- */
+.app-shell .progress-page>.routine-tabs{margin-bottom:18px}
+.app-shell .history-source{margin:0 0 14px}.app-shell .history-source>span{color:var(--muted);font-size:1rem}.app-shell .history-source>button{min-height:44px;color:var(--ink);font-size:1rem;font-weight:500}
+.app-shell .progress-toolbar{gap:12px}
+.app-shell .progress-toolbar .choice-button{max-width:none;min-width:0;padding:0 14px;font:700 1.0625rem/1.2 var(--type);letter-spacing:-.02em;text-align:left}
+.app-shell .progress-toolbar select{max-width:none;padding:0 8px;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink);font-size:1rem}
+.app-shell .progress-order{margin-bottom:10px;padding:0}.app-shell .progress-order>summary{min-height:44px;color:var(--muted);font-size:1rem}.app-shell .progress-order>summary>span{color:var(--ink)}
+.app-shell .progress-page .metric-switch{margin-bottom:20px}
+.app-shell .progress-page .chart-card{--chart-fill:#a9bfc9;--mint:var(--pen);padding:26px;border-radius:3px;border:0}
+.app-shell .chart-title p{color:var(--muted);font-size:1rem}
+.app-shell .progress-page .chart-title strong{margin-top:4px;color:var(--ink);font:700 2.9rem/1.05 var(--type);letter-spacing:-.05em}
+.app-shell .chart-title strong>small{margin-left:8px;color:var(--muted);font:400 1rem/1 var(--sans);letter-spacing:0}
+.app-shell .chart-context{max-width:none;color:var(--muted);font-size:.9375rem;line-height:1.35}.app-shell .chart-context b,.app-shell .chart-context b.negative{color:var(--pen);font:400 1.7rem/1 var(--hand)}
+.app-shell .metric-help{margin-top:2px;color:var(--muted)}.app-shell .metric-help>summary{font-size:.9375rem}.app-shell .metric-help>p{margin:0 0 6px;font-size:.9375rem;line-height:1.5}
+.app-shell .chart-gridline{stroke:var(--rule)}
+.app-shell .line-chart text{fill:var(--muted);font:400 13px var(--type)}
+.app-shell .chart-point:focus circle{stroke:var(--ink)}
+.app-shell .chart-empty{color:var(--muted);font-size:1rem}.app-shell .chart-empty button{min-height:44px;color:var(--ink);text-decoration:underline;text-underline-offset:.22em}
+.app-shell .progress-page .stat-triplet{margin-top:26px}
+.app-shell .progress-page .stat-triplet>article{border-color:var(--line)}
+.app-shell .stat-triplet span,.app-shell .stat-triplet>article>small{color:var(--muted);font-size:.9375rem;line-height:1.35}
+.app-shell .progress-page .stat-triplet strong{margin:4px 0;color:var(--ink);font:700 2rem/1.1 var(--type);letter-spacing:-.04em}.app-shell .stat-triplet strong small{margin-left:3px;font:400 1rem/1 var(--sans)}
+.app-shell .section-heading h2{font-size:2rem}.app-shell .section-heading span{color:var(--muted);font-size:1rem}
+.app-shell :is(.timeline,.history-mini){display:block;padding:8px 22px}
+.app-shell :is(.session-card,.history-mini>button){width:100%;min-height:76px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink)}
+.app-shell :is(.session-card,.history-mini>button)+:is(.session-card,.history-mini>button){border-top:1px solid var(--rule)}
+.app-shell .session-card{padding:14px 0}
+.app-shell .timeline-date{background:none;border:0;color:var(--ink)}.app-shell .timeline-date strong{font:700 1.8rem/1 var(--type);letter-spacing:-.04em}.app-shell .timeline-date span{color:var(--muted);font-size:.9375rem}
+.app-shell .session-copy p{color:var(--ink);font-size:1rem}.app-shell .progress-page .session-copy h2{margin:3px 0;font:700 1.125rem/1.25 var(--type);letter-spacing:-.02em}.app-shell .session-copy>span{color:var(--muted);font-size:.9375rem}
+.app-shell .order-tag{padding:0;border:0;background:none;color:var(--muted);font-size:.9375rem}
+.app-shell .session-arrow{color:var(--ink);font-size:.9375rem}
+.app-shell .history-mini>button{padding:12px 0}.app-shell .history-mini :is(span,small){color:var(--muted);font-size:.9375rem}.app-shell .history-mini strong{font:700 1.125rem/1.2 var(--type)}
+.app-shell .progress-history-empty{color:var(--muted);font-size:1rem;border-color:var(--line);background:none}
+
+/* ---------- Coach ---------- */
+.app-shell .coach-panel{max-width:760px;margin-inline:0;background:none;box-shadow:none}
+.app-shell .coach-panel>h2{font-size:2rem;margin-bottom:4px}
+.app-shell .coach-context{color:var(--muted);font-size:1.0625rem;line-height:1.5}
+.app-shell .coach-panel .chat-bubble{padding:14px 18px;border-radius:3px;font-size:1.0625rem;line-height:1.55}
+.app-shell .chat-bubble.user{background:var(--tint);color:var(--ink)}
+.app-shell .coach-panel .coach-input{padding:8px;border:1.5px solid var(--edge);border-radius:3px;background:var(--bg);box-shadow:none}
+.app-shell .coach-panel .coach-input:focus-within{border-color:var(--ink)}
+.app-shell .coach-panel .coach-input textarea{padding:8px 10px;border:0;font-size:1.0625rem;line-height:1.45}.app-shell .coach-panel .coach-input textarea:focus-visible{outline:none}
+.app-shell .coach-panel .coach-input button{width:48px;height:48px;border-radius:3px;background:var(--ink);color:var(--bg)}
+.app-shell .coach-thinking i{background:var(--ink)}
+.app-shell .workout-coach{margin-top:36px;border-color:var(--line)}
+.app-shell .training-page:has(.workout-notes) .workout-coach{border:0;margin-top:0}
+
+/* ---------- Settings and sheets ---------- */
+.app-shell .settings-group{max-width:760px;margin:0 0 44px;padding:0;border:0;background:none;box-shadow:none}
+.app-shell .settings-title{margin-bottom:12px}.app-shell .settings-title h2{color:var(--ink);font-size:2rem}.app-shell .settings-title p{margin-top:4px;color:var(--muted);font-size:1rem}
+.app-shell :is(.settings-row,.cloud-account){min-height:68px;padding:12px 0;border-top:1px solid var(--line);color:var(--ink)}
+.app-shell :is(.settings-row,.cloud-account) strong{color:var(--ink);font-size:1.0625rem;font-weight:600;overflow-wrap:anywhere}.app-shell :is(.settings-row,.cloud-account) small{margin-top:2px;color:var(--muted);font-size:.9375rem}
+.app-shell .settings-icon{width:28px;height:28px;background:none;color:var(--ink);font-size:1.4rem}
+.app-shell .settings-row:hover strong{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+.app-shell .sheet{border-radius:4px 4px 0 0;box-shadow:0 -14px 40px rgb(20 12 7/.4)}
+.app-shell .sheet-scrim{background:rgb(28 19 13/.62);backdrop-filter:none}
+.app-shell .sheet-handle{background:var(--edge)}
+.app-shell .sheet>header{border-color:var(--line)}.app-shell .sheet>header h2{font-size:1.9rem}
+.app-shell .sheet .field label{color:var(--muted);font-size:1rem}
+.app-shell .sheet .section-heading h3{font-size:1.5rem}.app-shell .sheet .section-heading span{font-size:.9375rem;text-align:right}
+.app-shell .exercise-editor-row input{font:700 1.0625rem/1.3 var(--type);letter-spacing:-.02em}
+.app-shell .exercise-editor-row button{min-width:48px;min-height:44px;display:inline-grid;place-items:center;border:1.5px solid var(--edge);border-radius:3px;background:none;font-size:1.05rem}
+.app-shell .variation-row{border-color:var(--line)}.app-shell .variation-row strong{font-size:1.0625rem;font-weight:600}.app-shell .variation-row span{color:var(--muted);font-size:.9375rem}
+.app-shell .danger-text{min-height:44px;color:var(--ink);font-size:1rem;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+.app-shell :is(.confirm-copy,.switch-workout-copy){font-size:1.0625rem;line-height:1.5}.app-shell .switch-workout-copy span{color:var(--muted);font-size:1rem}.app-shell :is(.confirm-copy,.switch-workout-copy)>svg{color:var(--ink)}
+.app-shell .choice-list{gap:0}.app-shell .choice-option,.app-shell .choice-option.selected{min-height:54px;padding:8px 12px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;color:var(--ink);font:700 1.0625rem/1.3 var(--type);letter-spacing:-.02em}
+.app-shell .choice-option.selected{background:#ffe9a8}.app-shell .choice-option:hover{background:var(--tint)}.app-shell .choice-option strong{font-size:inherit}.app-shell .choice-option small{color:var(--muted);font:400 .9375rem/1.35 var(--sans);letter-spacing:0}
+
+/* ---------- Sign in: a paper form on the gym floor ---------- */
+.auth-gate{background:#a08d78 url("./assets/scene-gym.webp") 0 50%/cover;padding:40px 6vw}
+.auth-card.panel{width:min(480px,100%);justify-self:end;padding:32px 34px 34px;rotate:-.8deg;box-shadow:0 2px 3px rgb(0 0 0/.35),0 30px 46px -22px rgb(0 0 0/.75)}
+.auth-card>.brand-lockup{margin-bottom:18px;font-size:1.9rem}
+.auth-card :is(.account-form>p,.auth-loading,.cloud-message){color:var(--muted);font-size:1.0625rem;line-height:1.5}
+.auth-card .account-form label{color:var(--ink);font-size:1rem;font-weight:500}
+.auth-card .account-form input{font-family:var(--type)}
+.auth-card .disclosure{padding:0;background:none}.auth-card .disclosure>svg{color:var(--ink);font-size:1.4rem}.auth-card .disclosure strong{font-size:1.0625rem}.auth-card .disclosure p{color:var(--muted);font-size:1rem;overflow-wrap:anywhere}
+
+@media(min-width:900px){
+  .app-shell{--stage:calc(100vw - 206px)}
+  .app-shell .desktop-rail{padding:32px 14px 18px;border-right:1px solid var(--line);background:none}
+  .app-shell .desktop-rail .brand-lockup{padding:0 10px}
+  .app-shell .rail-nav .nav-item,.app-shell .rail-nav .nav-item:hover{min-height:46px;padding:0 10px;border-radius:3px;background:none;color:var(--muted);font:400 1.0625rem/1.2 var(--sans)}
+  .app-shell .rail-nav .nav-item:hover{color:var(--ink)}
+  .app-shell .rail-nav .nav-item.active{background:none;color:var(--ink);font-weight:600}.app-shell .rail-nav .nav-item.active svg{color:inherit}.app-shell .rail-nav .nav-item.active>span:last-child{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
+  .app-shell .rail-footer{min-height:56px;border-color:var(--line);color:var(--ink)}.app-shell .rail-footer strong{font-size:1rem;font-weight:600}.app-shell .rail-footer small{color:var(--muted);font-size:.875rem}.app-shell .rail-footer>svg{color:var(--ink)}
+}
+@media(max-width:700px){
+  .app-shell .page{padding:14px 18px 35px}
+  .app-shell .training-page{padding:12px 14px 35px}
+  .app-shell .page-header{margin-bottom:18px}
+  .app-shell .dashboard-heading{flex-direction:row;margin-bottom:18px}.app-shell .dashboard-heading h1{font-size:2.15rem}
+  .app-shell .training-focus{min-height:0;margin-inline:-18px;padding:14px 18px 26px;border-radius:0;background:linear-gradient(transparent 85vw,#a08d78 112vw),#a08d78 url("./assets/gym-lm4.webp") 38% 0/125% auto no-repeat}
+  .app-shell .training-focus>.routine-tabs{width:100%}.app-shell .routine-tabs>button{flex:1;padding:0 16px}
+  .app-shell .training-focus-body{width:100%;margin:200px 0 0}
+  .app-shell .training-focus-body>div{padding:46px 20px 94px 60px}
+  .app-shell:has(.workout-dock,.rest-dock) .training-focus-body{margin-top:128px}
+  .app-shell .training-focus h2{font-size:3.8rem}
+  .app-shell .session-launch{width:calc(100% - 80px);margin:-74px 20px 20px 60px}
+  .app-shell .routine-list{margin-inline:-6px;background:var(--holes),linear-gradient(90deg,transparent 46px,#d9776a 46px 47.5px,transparent 47.5px),var(--bg)}
+  .app-shell .routine-row{padding-right:6px}.app-shell .routine-index{width:46px}.app-shell .routine-name{padding-left:16px;font-size:2.4rem}.app-shell .routine-open{padding-right:0}
+  .app-shell .training-heading{gap:12px;margin-bottom:14px}.app-shell .training-heading h1{font-size:2.7rem;overflow-wrap:anywhere;min-width:0}
+  .app-shell .training-heading>.primary-button{min-height:46px;padding:0 14px;font-size:1rem}
+  .app-shell .training-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-bottom:14px}.app-shell .training-toolbar label{display:grid;gap:3px;font-size:.9375rem}.app-shell .training-toolbar :is(input,select){width:100%;max-width:none;padding:0 8px}
+  .app-shell .page .entry-switch.segmented{width:100%;margin-bottom:14px}.app-shell .entry-switch>button{flex:1}
+  .app-shell .manual-rest{grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:20px;padding:12px 0}.app-shell .manual-rest>button{min-height:44px;padding:0 14px;font-size:1rem}
+  .app-shell .workout-notes{width:auto;margin:96px -4px 60px;padding:44px 14px 16px 54px;background:var(--holes),linear-gradient(90deg,transparent 42px,#d9776a 42px 43.5px,transparent 43.5px),var(--bg)}
+  .app-shell .training-page:has(.workout-notes){--gym:url("./assets/gym-lm4.webp")}
+  .app-shell .workout-notes::before{inset:-96px -10px -30px;width:auto;background:linear-gradient(transparent 80vw,#a08d78 104vw),#a08d78 var(--gym) 40% -46px/130% auto no-repeat}
+  .app-shell .workout-notes>textarea{min-height:360px;font-size:1.9rem;line-height:36px;background-image:repeating-linear-gradient(transparent 0 35px,var(--rule) 35px 36px)}
+  .app-shell .exercise-log{margin-inline:-4px;padding:18px 14px 12px}
+  .app-shell :is(.log-set-head,.log-set-row){grid-template-columns:22px minmax(60px,1fr) minmax(50px,.8fr) 44px 44px;gap:5px}
+  .app-shell .rest-dock{left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom));padding:9px 10px 9px 14px}
+  .app-shell .rest-label>span{max-width:118px}.app-shell .rest-actions{gap:5px}.app-shell .rest-actions button{padding:0 6px;font-size:.9375rem}
+  .app-shell .workout-dock{left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom))}
+  .app-shell .progress-toolbar .choice-button{gap:6px;padding:0 10px;font-size:1rem;letter-spacing:-.04em}
+  .app-shell .progress-page .metric-switch{width:100%}.app-shell .progress-page .metric-switch>button{flex:1;padding:0 4px;font-size:.9375rem}
+  .app-shell .progress-page .chart-card{margin-inline:-4px;padding:20px 16px}
+  .app-shell .progress-page .chart-title{flex-wrap:wrap;gap:8px 20px}.app-shell .progress-page .chart-title strong{font-size:2.6rem}.app-shell .chart-context{max-width:none;text-align:left}
+  .app-shell .line-chart{width:calc(100% - 22px);margin-left:22px;min-height:0}.app-shell .line-chart text{font-size:28px}.app-shell .line-chart circle:last-of-type{r:9px}
+  .app-shell .progress-page .stat-triplet>article{padding:4px 10px}.app-shell .progress-page .stat-triplet strong{font-size:1.6rem}
+  .app-shell :is(.timeline,.history-mini){margin-inline:-4px;padding:6px 16px}
+  .app-shell .section-heading{flex-wrap:wrap}
+  .auth-gate{align-items:end;padding:250px 16px 32px;background:linear-gradient(transparent 85vw,#a08d78 112vw),#a08d78 url("./assets/gym-lm4.webp") 40% 0/135% auto no-repeat}
+  .auth-card.panel{justify-self:center;padding:26px 22px 28px}
+}
+@media(max-width:370px){.app-shell .rest-label>span{max-width:84px}.app-shell .bottom-nav .nav-item{font-size:.75rem}.app-shell .save-status{font-size:.875rem}}

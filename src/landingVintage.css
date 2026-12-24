@@ -1,0 +1,128 @@
+/* Homepage in the vintage look. Uses the tokens and fonts from vintage.css; the classic homepage is untouched. */
+.landing-premium{--gut:clamp(20px,4vw,56px);--hp-ink:var(--ink);--hp-blue:var(--ink);--hp-line:var(--line);--hp-muted:var(--muted);background:none;color:var(--ink);font:400 1rem/1.5 var(--sans)}
+.landing-premium :is(h1,h2,h3){font-family:var(--serif);font-weight:400;text-wrap:balance}
+.landing-premium .skip-link{background:var(--ink);color:var(--bg)}
+
+.landing-premium .site-header{max-width:none;padding:10px var(--gut)}
+.landing-premium .site-brand{min-height:44px;color:var(--ink);font:400 1.6rem/1 var(--serif);letter-spacing:-.01em}.landing-premium .site-brand strong{font-weight:400}
+.landing-premium .site-mark{width:auto;height:auto;background:none;color:var(--ink);box-shadow:none}
+.landing-premium .site-header nav{gap:28px}
+.landing-premium .site-header nav a{padding:11px 0;color:var(--muted);font-size:1rem;font-weight:400}.landing-premium .site-header nav a:hover{color:var(--ink)}
+.landing-premium .site-header .site-open{min-height:44px;padding:0 16px;border:1.5px solid var(--edge);border-radius:3px;background:none;color:var(--ink);font-weight:500}.landing-premium .site-header .site-open:hover{border-color:var(--ink)}
+
+.landing-premium .site-hero{min-height:0}
+.landing-premium .hero-shape,.landing-premium .stage-grid{display:none}
+.landing-premium .hero-inner{display:block;max-width:none;min-height:0;padding:0}
+.landing-premium .hero-copy{display:grid;grid-template-columns:1.35fr 1fr;gap:0 48px;align-content:end;padding:clamp(28px,4vw,56px) var(--gut) clamp(30px,3.6vw,52px)}
+.landing-premium .hero-copy .hero-eyebrow{grid-column:1;margin:0 0 10px;color:var(--muted);font:400 1rem/1.4 var(--type);letter-spacing:-.02em}.landing-premium .hero-eyebrow>span{display:none}
+.landing-premium .hero-copy h1{grid-area:2/1/5/2;align-self:end;font-size:clamp(3rem,1.2rem + 5vw,5.8rem);font-weight:400;line-height:1;letter-spacing:-.022em}
+.landing-premium .hero-copy h1>span:last-child{color:inherit}
+.landing-premium .hero-copy .hero-description{grid-area:2/2;max-width:34em;margin:0 0 20px;color:var(--ink);font-size:clamp(1.0625rem,1rem + .4vw,1.25rem);line-height:1.45}
+.landing-premium .hero-actions{grid-area:3/2;gap:8px 24px}
+.landing-premium .hero-footnote{grid-area:4/2;margin-top:14px;color:var(--muted);font-size:1rem}
+.landing-premium .site-button{min-height:48px;padding:0 20px;border-radius:3px;background:var(--ink);color:var(--bg);font:500 1.0625rem/1.2 var(--sans);box-shadow:none}
+.landing-premium .site-button:hover{background:color-mix(in oklab,var(--ink) 84%,var(--bg));box-shadow:none;transform:none}
+.landing-premium .hero-secondary{min-height:44px;color:var(--ink);font-size:1.0625rem;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+
+/* Notebook and timer lying on the gym floor */
+.landing-premium .hero-art{display:block;width:100%;height:auto;margin:0}
+.landing-premium .hero-product-stage{display:grid;grid-template-columns:.72fr minmax(0,480px) .72fr;grid-template-rows:1fr auto auto 1fr;gap:20px clamp(20px,3vw,48px);max-width:none;height:auto;min-height:min(56vw,780px);padding:clamp(36px,5vw,72px) var(--gut);border:0;border-radius:0;background:#a08d78 url("./assets/scene-gym.webp") 0 40%/cover;box-shadow:none;color-scheme:light}
+.landing-premium .hero-product-label{top:20px;left:var(--gut);padding:8px 14px 5px;border-radius:2px;background:#2b1a10;color:#f7eeda;font:700 1rem/1.2 var(--type);letter-spacing:-.02em}.landing-premium .product-dot{display:none}
+.landing-premium .hero-preview-float{position:static;grid-area:1/2/5/3;align-self:center;margin:20px 0 0;animation:none}
+.landing-premium .workout-preview{width:auto;padding:46px 26px 22px 66px;border:0;border-radius:4px 4px 8px 8px;background:var(--holes),linear-gradient(90deg,transparent 48px,#d9776a 48px 49.5px,transparent 49.5px),#f8f0da;color:#2b1a10;box-shadow:0 2px 3px rgb(0 0 0/.35),0 30px 46px -22px rgb(0 0 0/.75);transform:rotate(-1.6deg)}
+.landing-premium .preview-top{padding:0 0 12px;color:#5f4734;font:400 1rem/1.2 var(--sans)}
+.landing-premium .demo-example{padding:0;border:0;color:inherit;font:400 .9375rem/1.2 var(--sans);letter-spacing:0;text-transform:lowercase}.landing-premium .demo-example::first-letter{text-transform:uppercase}
+.landing-premium .preview-heading>span{margin:0;color:#5f4734;font-size:.9375rem;letter-spacing:0;text-transform:lowercase}.landing-premium .preview-heading>span::first-letter{text-transform:uppercase}
+.landing-premium .preview-heading h3{margin:0;color:#2b1a10;font-size:2.6rem;line-height:1.1;letter-spacing:-.015em}
+.landing-premium .preview-heading>small{margin:0;padding:0;background:none;color:#5f4734;font-size:1rem}
+.landing-premium .preview-note{margin-top:4px;padding:0;border-radius:0;background:none;color:#1d3f8f}
+.landing-premium .preview-note>strong{margin-top:12px;color:#2b1a10;font:700 1.15rem/1.3 var(--type);letter-spacing:-.02em}
+.landing-premium .preview-note>span:not(.preview-cursor){border-bottom:1px solid #a9bfc9;font:400 2.1rem/40px var(--hand)}
+.landing-premium .preview-note>span>svg{width:18px;height:18px;color:#1d3f8f}
+.landing-premium .preview-note em{margin:0;border-bottom:1px solid #a9bfc9;color:#1d3f8f;font:400 1.8rem/38px var(--hand)}
+.landing-premium .preview-cursor{display:none}
+.landing-premium .preview-saved{margin-top:14px;color:#5f4734;font-size:1rem}
+.landing-premium .preview-rest{position:static;grid-area:3/3;align-self:start;display:flex;width:auto;max-width:320px;padding:14px 18px;border:0;border-radius:4px;background:#2b1a10;color:#f7eeda;box-shadow:0 30px 40px -22px rgb(0 0 0/.8);transform:rotate(.8deg)}
+.landing-premium .hero-mini-ring{display:none}
+.landing-premium .preview-rest small{margin:0;color:#dccba8;font-size:1rem;letter-spacing:0;text-transform:lowercase}.landing-premium .preview-rest small::first-letter{text-transform:uppercase}
+.landing-premium .preview-rest strong{font:700 2.4rem/1.05 var(--type);letter-spacing:-.04em}
+.landing-premium .rest-preview-bars{padding:15px 17px;border-radius:3px;background:#f4bd4f}.landing-premium .rest-preview-bars i{height:14px;width:4px;background:#1a120c}
+.landing-premium .hero-save-chip{position:static;grid-area:2/3;align-self:end;justify-self:start;padding:6px 18px;border:0;border-radius:2px;background:#f7eeda;color:#1d3f8f;font:400 1.8rem/1.25 var(--hand);box-shadow:0 1px 2px rgb(0 0 0/.35),0 16px 24px -14px rgb(0 0 0/.7);transform:rotate(-1.4deg)}.landing-premium .hero-save-chip svg{width:18px;height:18px;flex:none}
+.landing-premium .hero-scroll{left:auto;right:var(--gut);bottom:18px;display:grid;place-items:center;width:44px;height:44px;border-radius:3px;background:#2b1a10;color:#f7eeda;transform:none}
+
+.landing-premium .site-section{max-width:1240px;padding:clamp(72px,10vw,140px) var(--gut) 0}
+.landing-premium .site-eyebrow{margin-bottom:10px;color:var(--muted);font:400 1rem/1.4 var(--type);letter-spacing:-.02em}
+.landing-premium :is(.site-section,.site-cta) h2{font-size:clamp(2.3rem,1.5rem + 2.6vw,3.7rem);font-weight:400;line-height:1.04;letter-spacing:-.018em}
+.landing-premium .introduction{grid-template-columns:1.3fr 1fr;border:0}
+.landing-premium .intro-copy>p:last-child{color:var(--ink);font-size:1.0625rem;line-height:1.55;max-width:34em;margin-top:18px}
+.landing-premium .notes-demonstration{padding:30px 32px;border:0;border-radius:3px;background:#f7eeda;color:#2b1a10;color-scheme:light;box-shadow:var(--lift);transform:rotate(1.1deg)}
+.landing-premium .demo-label{margin-bottom:14px;color:#5f4734;font-size:1rem;letter-spacing:0;text-transform:lowercase}.landing-premium .demo-label>span::first-letter{text-transform:uppercase}.landing-premium .demo-label>span{display:inline-block}
+.landing-premium .demo-line{gap:0;color:#2b1a10;font:700 1.25rem/1.3 var(--type);letter-spacing:-.02em}.landing-premium .demo-line strong{border-bottom:1px solid #a9bfc9;color:#1d3f8f;font:400 2.2rem/44px var(--hand);letter-spacing:0}
+.landing-premium .demo-comment{margin:0;border-bottom:1px solid #a9bfc9;color:#1d3f8f;font:400 1.75rem/40px var(--hand)}
+.landing-premium .demo-divider{display:none}
+.landing-premium .demo-result{margin-top:16px;color:#5f4734;font-size:1rem}
+
+.landing-premium .training-features{padding-bottom:clamp(72px,10vw,140px)}
+.landing-premium .feature-columns{gap:clamp(20px,2.4vw,36px)}
+.landing-premium .feature-columns>article{overflow:visible;border:0;border-radius:0;background:none;box-shadow:none}
+.landing-premium .feature-copy{padding:20px 2px 0}
+.landing-premium .feature-copy h3{min-height:0;margin-bottom:6px;color:var(--ink);font-size:1.75rem;font-weight:400;line-height:1.1;letter-spacing:-.012em}
+.landing-premium .feature-copy p{color:var(--muted);font-size:1rem;line-height:1.5}
+.landing-premium .product-demo{display:flex;flex-direction:column;height:372px;padding:22px 24px;border:0;border-radius:3px;background:#f7eeda;color:#2b1a10;color-scheme:light;box-shadow:var(--lift)}
+.landing-premium .demo-mini-heading{margin-bottom:14px;color:#5f4734;font-size:.9375rem;font-weight:400;letter-spacing:0;text-transform:lowercase}.landing-premium .demo-mini-heading>span:first-child{display:inline-block}.landing-premium .demo-mini-heading>span:first-child::first-letter{text-transform:uppercase}
+.landing-premium .mini-exercise{gap:2px;margin-bottom:8px}.landing-premium .mini-exercise strong{color:#2b1a10;font:700 1.15rem/1.3 var(--type);letter-spacing:-.02em}.landing-premium .mini-exercise>span{color:#5f4734;font-size:.9375rem}
+.landing-premium .demo-set-row{height:48px;margin:0;padding:0;border:0;border-bottom:1px solid #a9bfc9;border-radius:0;background:none}
+.landing-premium .demo-set-row>span:first-child{color:#5f4734;font:400 1rem/1 var(--type)}
+.landing-premium .demo-set-row>strong{color:#1d3f8f;font:400 2.1rem/1 var(--hand);letter-spacing:0}.landing-premium .demo-set-row small{color:inherit;font-size:1.7rem}
+.landing-premium .demo-set-check{width:26px;height:26px;border-radius:2px;background:#2b1a10;color:#f8f0da}
+.landing-premium .demo-second-set{height:48px}
+.landing-premium .demo-note-line{height:48px;padding:0;color:#1d3f8f;font:400 1.6rem/48px var(--hand);white-space:nowrap}
+.landing-premium .demo-save-state{margin-top:auto;padding-top:12px;border-color:#cdb98f}.landing-premium .demo-save-state>span{color:#5f4734;font-size:1rem}
+.landing-premium .timer-demo{background:#2b1a10;color:#f7eeda}
+:root:not(:has(.landing-classic)) .landing-premium .timer-demo{box-shadow:0 0 0 1px light-dark(transparent,#4d3a2e),var(--lift)}
+.landing-premium .timer-demo :is(.demo-mini-heading,.demo-example){color:#dccba8}
+.landing-premium .demo-timer-ring{width:196px;height:196px;margin:auto}.landing-premium .demo-timer-ring::before{display:none}
+.landing-premium .demo-timer-ring circle{stroke-width:3}.landing-premium .timer-ring-track{stroke:#6d5540}.landing-premium .timer-ring-fill{stroke:#f4bd4f}
+.landing-premium .demo-timer-ring>div{gap:2px}.landing-premium .demo-timer-ring>div>svg{display:none}
+.landing-premium .demo-timer-ring strong{font:700 2.6rem/1.1 var(--type);letter-spacing:-.04em}.landing-premium .demo-timer-ring>div>span{color:#dccba8;font-size:1rem}
+.landing-premium .demo-timer-controls{gap:10px;margin-top:8px}
+.landing-premium .demo-timer-controls>button{min-width:56px;min-height:44px;border:1.5px solid #8d7459;border-radius:3px;color:#f7eeda;font-size:1rem}.landing-premium .demo-timer-controls>button:hover{background:#4d3626}
+.landing-premium .demo-timer-controls .demo-timer-toggle,.landing-premium .demo-timer-controls .demo-timer-toggle:hover{width:56px;height:44px;border-color:#f4bd4f;background:#f4bd4f;color:#1a120c;box-shadow:none}
+.landing-premium .timer-demo :focus-visible{outline-color:#f7eeda}
+.landing-premium .continuity-viewport{min-height:0;flex:1}
+.landing-premium .continuity-lift{margin:0;padding:6px 0 2px;border:0;border-bottom:1px solid #a9bfc9;border-radius:0;background:none}
+.landing-premium .continuity-lift>span{color:#2b1a10;font:400 1rem/1.3 var(--type)}.landing-premium .continuity-lift strong{color:#1d3f8f;font:400 2.1rem/38px var(--hand);letter-spacing:0}.landing-premium .continuity-lift>svg{color:#2b1a10}
+.landing-premium .continuity-routine,.landing-premium .continuity-routine.selected{min-height:52px;margin:0;padding:0;border:0;border-bottom:1px solid #a9bfc9;border-radius:0;background:none;color:#2b1a10;font:400 1.6rem/1 var(--serif)}
+.landing-premium .continuity-routine small{color:#1d3f8f;font:400 1.65rem/1 var(--hand)}
+.landing-premium .continuity-preserved{height:auto;padding-top:12px;border-color:#cdb98f;color:#5f4734;font-size:1rem}.landing-premium .continuity-dot{display:none}
+
+.landing-premium .site-cta{display:flex;justify-content:flex-end;max-width:none;min-height:520px;margin:0;padding:60px max(var(--gut),8vw);border:0;border-radius:0;background:#a08d78 url("./assets/scene-gym.webp") 0 42%/cover}
+.landing-premium .site-cta>div{width:min(100%,480px);padding:38px 36px 36px;border-radius:3px;background:#f7eeda;color:#2b1a10;color-scheme:light;box-shadow:0 2px 3px rgb(0 0 0/.35),0 30px 46px -22px rgb(0 0 0/.75);rotate:1.1deg}
+.landing-premium .site-cta h2{color:#2b1a10;font-size:clamp(2.2rem,1.6rem + 1.6vw,3rem)}
+.landing-premium .site-cta p{margin:12px 0 22px;color:#5f4734;font-size:1.0625rem}
+.landing-premium .site-cta .site-button{background:#2b1a10;color:#f8f0da}.landing-premium .site-cta .site-button:hover{background:#463122}
+.landing-premium .cta-barbell{display:none}
+.landing-premium .site-footer{max-width:none;padding:28px var(--gut)}.landing-premium .site-footer .site-brand{font-size:1.4rem}
+.landing-premium .site-footer>span{color:var(--muted);font-size:1rem}.landing-premium .site-footer>a:last-child{min-height:44px;color:var(--ink);font-size:1rem;font-weight:500}
+
+@media(max-width:1000px){
+  .landing-premium .hero-product-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:18px;padding-top:min(52vw,420px);background:linear-gradient(transparent max(85vw,340px),#a08d78 max(112vw,450px)),#a08d78 url("./assets/gym-lm4.webp") 40% 0/max(125%,500px) auto no-repeat}
+  .landing-premium .hero-preview-float{grid-area:auto;width:min(100%,520px);margin:0 auto}
+  .landing-premium :is(.preview-rest,.hero-save-chip){grid-area:auto;justify-self:center;width:min(100%,360px);max-width:none}.landing-premium .hero-save-chip{width:auto}
+  .landing-premium .hero-scroll{display:none}
+  .landing-premium .feature-columns{grid-template-columns:1fr;gap:44px;max-width:520px}
+}
+@media(max-width:700px){
+  .landing-premium .site-header{padding:8px 20px}.landing-premium .site-brand{font-size:1.5rem}.landing-premium .site-header nav .site-open{padding:0 14px;font-size:1rem}
+  .landing-premium .hero-copy{grid-template-columns:1fr;padding:26px 20px 30px}
+  .landing-premium .hero-copy :is(h1,.hero-description,.hero-actions,.hero-footnote){grid-area:auto}
+  .landing-premium .hero-copy h1{margin-bottom:16px;font-size:clamp(2.6rem,12vw,3.4rem)}
+  .landing-premium .hero-product-label{top:14px;left:14px;font-size:.875rem}
+  .landing-premium .hero-product-stage{padding:250px 12px 34px;border-radius:0}
+  .landing-premium .workout-preview{padding:44px 18px 18px 56px;background:var(--holes),linear-gradient(90deg,transparent 42px,#d9776a 42px 43.5px,transparent 43.5px),#f8f0da}
+  .landing-premium .introduction{grid-template-columns:1fr;gap:30px}
+  .landing-premium .notes-demonstration{margin-inline:-6px;padding:24px 20px}.landing-premium .demo-comment{font-size:1.65rem;line-height:36px}
+  .landing-premium .product-demo{height:372px;margin-inline:-6px;padding:22px 20px}
+  .landing-premium .site-cta{min-height:0;padding:270px 14px 32px;background:linear-gradient(transparent 85vw,#a08d78 112vw),#a08d78 url("./assets/gym-lm4.webp") 40% 0/130% auto no-repeat}.landing-premium .site-cta>div{padding:28px 24px}
+  .landing-premium .site-footer{padding:22px 20px 30px;gap:8px 20px}
+}
