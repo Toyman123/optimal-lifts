@@ -1,6 +1,10 @@
+import { consumeQuota, type QuotaKind } from './_quota.js'
+
 const MODEL = 'gemini-3.1-flash-lite'
 const WINDOW_MS = 60_000
 const MAX_REQUESTS = 8
+/** About twice the size of 30 full workouts; stops a hand-made request from sending megabytes to Gemini. */
+const MAX_HISTORY_CHARS = 120_000
 const buckets = new Map<string, number[]>()
 
 type CoachExercise = { name: string; position: number; sets: { weight: number; reps: number; bodyweight: boolean }[]; comment?: string }
@@ -18,6 +22,26 @@ export function checkRateLimit(identity: string) {
   const recent = (buckets.get(identity) ?? []).filter((time) => now - time < WINDOW_MS)
   if (recent.length >= MAX_REQUESTS) throw new CoachError(429, 'RATE_LIMITED', 'Too many questions at once. Try again in a minute.')
   recent.push(now); buckets.set(identity, recent)
+}
+
+/** Applies the per-user limit that holds across server instances. Call after the user is verified. */
+export async function requireQuota(req: any, kind: QuotaKind) {
+  const result = await consumeQuota(req.headers.authorization, kind)
+  if (result === 'minute') throw new CoachError(429, 'RATE_LIMITED', 'Too many questions at once. Try again in a minute.')
+  if (result === 'day') throw new CoachError(429, 'DAILY_LIMIT', 'You have reached today’s Gemini limit. Try again tomorrow.')
+  if (result === 'unavailable') throw new CoachError(503, 'LIMIT_UNAVAILABLE', 'Gemini is temporarily unavailable. Your workout data is unchanged.')
+}
+
+/** Keeps the most recent sessions that fit the size budget. */
+function recentSessions(sessions: unknown): CoachSession[] {
+  const kept: CoachSession[] = []
+  let size = 0
+  for (const session of Array.isArray(sessions) ? sessions.slice(0, 30) : []) {
+    size += JSON.stringify(session).length
+    if (size > MAX_HISTORY_CHARS) break
+    kept.push(session)
+  }
+  return kept
 }
 
 export async function requireSignedInUser(req: any) {
@@ -41,9 +65,9 @@ export async function requireSignedInUser(req: any) {
 
 export async function generateCoachReply(payload: CoachRequest, apiKey = process.env.GEMINI_API_KEY) {
   if (!apiKey) throw new CoachError(503, 'AI_NOT_CONFIGURED', 'Gemini is not configured. Add GEMINI_API_KEY to the server environment.')
-  const question = typeof payload.question === 'string' ? payload.question.trim() : ''
+  const question = typeof payload?.question === 'string' ? payload.question.trim() : ''
   if (!question || question.length > 1200) throw new CoachError(400, 'INVALID_QUESTION', 'Ask a question between 1 and 1,200 characters.')
-  const sessions = Array.isArray(payload.sessions) ? payload.sessions.slice(0, 30) : []
+  const sessions = recentSessions(payload.sessions)
   const prompt = `You are the private workout coach inside Optimal Lifts. Answer concisely and practically. Use only the supplied saved-session evidence. Never claim a workout happened when it is absent. If evidence is insufficient, say exactly what is missing. Do not diagnose injuries or provide medical treatment. Do not propose or imply any modification to stored records. Distinguish bodyweight reps from added load. Compare sessions with different variation/order context carefully.\n\nSAVED WORKOUT HISTORY (most recent first):\n${JSON.stringify(sessions)}\n\nQUESTION:\n${question}`
   let response: Response
   try {
@@ -70,6 +94,7 @@ export default async function handler(req: any, res: any) {
   try {
     const userId = await requireSignedInUser(req)
     checkRateLimit(userId)
+    await requireQuota(req, 'coach')
     const result = await generateCoachReply(req.body)
     res.status(200).json(result)
   } catch (error) {
