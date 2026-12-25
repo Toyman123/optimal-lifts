@@ -67,6 +67,31 @@ describe('workout app flows', () => {
     expect(stored().sessions).toHaveLength(1)
   })
 
+  it.each(['renamed', 'archived', 'flagged'])('changes only the date of an old session when an exercise is %s', async kind => {
+    const data = createSeedData()
+    const raise = data.routines[0].exercises.find(exercise => exercise.id === 'lateral-raise')!
+    if (kind === 'renamed') Object.assign(raise, { name: 'Cable Side Fly', aliases: [] })
+    if (kind === 'archived') raise.archived = true
+    const weight = kind === 'flagged' ? 10 : 20
+    const saved = { id: 'saved', durationSeconds: 3600, date: '2026-10-30', savedAt: '2026-10-30T12:00:00.000Z', routineId: 'push', routineName: 'Push', orderKind: 'one-off' as const, actualExerciseOrder: ['pec-deck', 'lateral-raise'], exercises: [{ exerciseId: 'pec-deck', exerciseName: 'Pec Deck', position: 1, sets: [{ id: 'a', weight: 135, reps: 8, bodyweight: false }] }, { exerciseId: 'lateral-raise', exerciseName: 'Lateral Raise', position: 2, sets: [{ id: 'b', weight, reps: 12, bodyweight: false }] }], rawNote: `Pec Deck\n135x8\n\nLateral Raise\n${weight}x12` }
+    localStorage.setItem('optimal-lifts:data', JSON.stringify({ ...data, sessions: [saved], draft: { routineId: 'push', isHistorical: true, date: saved.date, note: saved.rawNote, order: saved.actualExerciseOrder, editingSessionId: 'saved', updatedAt: saved.savedAt } }))
+    window.history.replaceState(null, '', '#log')
+    render(<App />)
+    fireEvent.change(await screen.findByLabelText('Workout date'), { target: { value: '2026-10-29' } })
+    await waitFor(() => expect(stored().sessions[0].date).toBe('2026-10-29'), { timeout: 3000 })
+    const moved = { ...saved, date: '2026-10-29', savedAt: expect.any(String) }
+    expect(stored().sessions).toEqual([moved])
+    if (kind !== 'flagged') {
+      fireEvent.change(screen.getByLabelText('Write it how you trained'), { target: { value: saved.rawNote.replace('135x8', '135x9') } })
+      await waitFor(() => expect(stored().sessions[0].exercises[0].sets[0].reps).toBe(9), { timeout: 3000 })
+      expect(stored().sessions[0]).toMatchObject({ durationSeconds: 3600, exercises: [{ exerciseId: 'pec-deck' }, { exerciseId: 'lateral-raise', exerciseName: 'Lateral Raise', sets: [{ weight: 20, reps: 12 }] }] })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Finish workout' }))
+    await screen.findByRole('heading', { name: 'Progress' })
+    expect(stored().sessions).toHaveLength(1)
+    if (kind === 'flagged') expect(stored().sessions).toEqual([moved])
+  }, 15000)
+
   it('starts the rest timer immediately for every logged set, including a retyped one', async () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Start workout' }))

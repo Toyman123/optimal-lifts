@@ -53,6 +53,7 @@ export type Session = {
 }
 
 export type Draft = {
+  isHistorical?: boolean
   routineId: string
   variationId?: string
   date: string
@@ -72,6 +73,8 @@ export type AppData = {
   drafts?: Draft[]
   restSeconds?: Record<string, number>
   nextRoutineId?: string
+  /** When sessions were deleted, by id, so sync does not restore them. */
+  deleted?: Record<string, string>
 }
 
 export type ParsedExercise = {

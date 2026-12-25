@@ -14,9 +14,10 @@ import { ProgressChart } from './ProgressChart'
 import { BrandMark } from './BrandMark'
 import { GeminiWorkoutEntry } from './GeminiWorkoutEntry'
 import { createSeedData } from './data'
+import { recordDeletions } from './merge'
 import { renameExerciseForFutureWorkouts } from './exercises'
 import { getCloudAccessToken, useCloudSync, type CloudState } from './cloud'
-import { estimatedOneRepMax, parseWorkoutNote } from './parser'
+import { estimatedOneRepMax, matchableExercises, readNote } from './parser'
 import { sessionMetric, type ChartMetric } from './progress'
 import { clearData, loadData, saveData } from './storage'
 import { newlyLoggedExerciseIds } from './timer'
@@ -206,13 +207,21 @@ function WorkoutLogContent({ data, setData, routineId, navigate, toast, rest }: 
   const { timer, setTimer, restAlertsEnabled, alertMessage, enableRestAlerts, disableRestAlerts, testRestAlert } = rest
   const [ghostScroll, setGhostScroll] = useState(0)
   const exercises = useMemo(() => routine?.exercises.filter(e => !e.archived) ?? [], [routine?.exercises])
-  const result = useMemo(() => parseWorkoutNote(note, exercises), [note, exercises])
+  const stored = data.sessions.find(session => session.id === liveSessionId)
+  // The session's own exercises stay readable even if they were renamed or archived since.
+  const [openedSession] = useState(stored)
+  const allExercises = useMemo(() => matchableExercises(routine?.exercises ?? [], openedSession), [routine?.exercises, openedSession])
+  const result = useMemo(() => readNote(note, allExercises, stored), [note, allExercises, stored])
+  const [openedVariationId] = useState(variation?.id)
+  const historical = useRef(data.draft?.isHistorical).current
+  // An old session whose note is untouched keeps its own order until another one is picked.
+  const keepsOrder = Boolean(historical && stored && stored.rawNote === note && variation?.id === openedVariationId)
   const loggedSetCounts = useRef<Record<string, number> | null>(null)
   if (loggedSetCounts.current === null) loggedSetCounts.current = Object.fromEntries(result.exercises.map(entry => [entry.exercise.id, entry.sets.length]))
   useEffect(() => {
     if (!routine) return
     if (finished.current) return
-    setData(d => ({ ...d, draft: { routineId: routine.id, variationId: variation?.id, date, note, order, editingSessionId: liveSessionId, updatedAt: new Date().toISOString() } }))
+    setData(d => ({ ...d, draft: { routineId: routine.id, variationId: variation?.id, date, note, order, editingSessionId: liveSessionId, ...(historical ? { isHistorical: true } : {}), updatedAt: new Date().toISOString() } }))
   }, [note, date, order, routine?.id, variation?.id, liveSessionId, setData])
   const orderedExercises = order.map(id => exercises.find(exercise => exercise.id === id)).filter((exercise): exercise is Exercise => Boolean(exercise))
   const previousRecordFor = (id: string) => {
@@ -238,8 +247,10 @@ function WorkoutLogContent({ data, setData, routineId, navigate, toast, rest }: 
     setData(current => ({ ...current, restSeconds: { ...current.restSeconds, [timer.exerciseId]: duration } }))
   }
   const buildSession = (id: string, matched: Variation | undefined, entries = result.exercises): Session => ({
-    id, date, savedAt: new Date().toISOString(), routineId: routine.id, routineName: routine.name,
-    variationId: matched?.id, variationName: matched?.name, orderKind: matched ? 'variation' : 'one-off',
+    ...stored,
+    id, date, savedAt: new Date().toISOString(), routineId: routine.id, routineName: stored?.routineName ?? routine.name,
+    ...(keepsOrder ? {} : { variationId: matched?.id, variationName: matched?.name }),
+    orderKind: keepsOrder ? stored!.orderKind : matched ? 'variation' : 'one-off',
     actualExerciseOrder: entries.map(entry => entry.exercise.id),
     exercises: entries.map((entry, index) => ({ exerciseId: entry.exercise.id, exerciseName: entry.exercise.name, position: index + 1, sets: entry.sets, comment: entry.comment })),
     comment: result.sessionComment, rawNote: note,
@@ -267,7 +278,7 @@ function WorkoutLogContent({ data, setData, routineId, navigate, toast, rest }: 
       setData(current => ({
         ...current,
         sessions: current.sessions.some(item => item.id === id) ? current.sessions.map(item => item.id === id ? session : item) : [...current.sessions, session],
-        draft: { routineId: routine.id, variationId: variation?.id, date, note, order, editingSessionId: id, updatedAt: new Date().toISOString() },
+        draft: { routineId: routine.id, variationId: variation?.id, date, note, order, editingSessionId: id, ...(historical ? { isHistorical: true } : {}), updatedAt: new Date().toISOString() },
       }))
       if (!liveSessionId) setLiveSessionId(id)
       setAutoSaveState('saved')
@@ -277,6 +288,7 @@ function WorkoutLogContent({ data, setData, routineId, navigate, toast, rest }: 
   const finish = () => {
     if (!result.exercises.length || result.issues.length) return
     const actualOrder = result.exercises.map(e => e.exercise.id)
+    if (keepsOrder) { finalize(); return }
     const exact = routine.variations.find(v => !v.archived && v.exerciseIds.filter(id => actualOrder.includes(id)).join('|') === actualOrder.join('|'))
     if (!exact) { setNewOrderPrompt(true); return }
     finalize(exact)
@@ -288,7 +300,7 @@ function WorkoutLogContent({ data, setData, routineId, navigate, toast, rest }: 
     const exact = matched ?? created
     const id = liveSessionId ?? uid()
     const session = buildSession(id, exact)
-    setData(d => ({ ...d, routines: created ? d.routines.map(r => r.id === routine.id ? { ...r, variations: [...r.variations, created] } : r) : d.routines, sessions: d.sessions.some(item => item.id === id) ? d.sessions.map(item => item.id === id ? session : item) : [...d.sessions, session], nextRoutineId: (() => { const active = d.routines.filter(r => !r.archived); return active[(active.findIndex(r => r.id === routine.id) + 1) % active.length]?.id })(), draft: undefined, drafts: d.drafts?.filter(draft => draft.routineId !== routine.id) }))
+    setData(d => ({ ...d, routines: created ? d.routines.map(r => r.id === routine.id ? { ...r, variations: [...r.variations, created] } : r) : d.routines, sessions: d.sessions.some(item => item.id === id) ? d.sessions.map(item => item.id === id ? session : item) : [...d.sessions, session], nextRoutineId: (() => { const active = d.routines.filter(r => !r.archived); return active[(active.findIndex(r => r.id === routine.id) + 1) % active.length]?.id })(), draft: undefined, drafts: historical ? d.drafts : d.drafts?.filter(draft => draft.routineId !== routine.id) }))
     setNewOrderPrompt(false)
     toast('Workout finished'); navigate('progress')
   }
@@ -300,7 +312,7 @@ function WorkoutLogContent({ data, setData, routineId, navigate, toast, rest }: 
   })
   return <div className="page log-page"><div className="log-top"><Pressable className="back-button" onClick={() => navigate('workouts')}><ArrowLeft /> Workouts</Pressable><div className={`draft-indicator ${autoSaveState}`}><i />{autoSaveState === 'saved' ? 'Session saved automatically' : autoSaveState === 'saving' ? 'Saving…' : autoSaveState === 'issue' ? 'Fix highlighted text to save' : 'Draft saved'}</div></div>
     <div className="log-heading"><div><p className="eyebrow">Workout note</p><h1>{routine.name}</h1></div><label className="date-field"><CalendarBlank /><input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label="Workout date" /></label></div>
-    <div className="variation-picker"><span>Order</span><ChoiceMenu label="Workout order" value={variation?.id ?? ''} options={routine.variations.filter(v => !v.archived).map(v => ({ value: v.id, label: v.name }))} onChange={id => { const v = routine.variations.find(x => x.id === id); if (v) { setOrder(v.exerciseIds); setNote(reorderWorkoutNote(note, exercises, v.exerciseIds)); setData(d => ({ ...d, draft: d.draft ? { ...d.draft, variationId: v.id } : d.draft })) } }} /></div>
+    <div className="variation-picker"><span>Order</span><ChoiceMenu label="Workout order" value={variation?.id ?? ''} options={routine.variations.filter(v => !v.archived).map(v => ({ value: v.id, label: v.name }))} onChange={id => { const v = routine.variations.find(x => x.id === id); if (v) { setOrder(v.exerciseIds); if (!historical || stored?.rawNote !== note) setNote(reorderWorkoutNote(note, allExercises, v.exerciseIds)); setData(d => ({ ...d, draft: d.draft ? { ...d.draft, variationId: v.id } : d.draft })) } }} /></div>
     <AnimatePresence>{timer && <motion.section className={timer.remaining === 0 ? 'rest-timer complete' : 'rest-timer'} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} aria-live="polite"><div><span>{timer.remaining === 0 ? 'Ready for your next set' : `Resting after ${timer.name}`}</span><strong>{formatTimer(timer.remaining)}</strong><small>±15 seconds saves as this exercise’s default · {restAlertsEnabled ? 'alerts on' : <button className="rest-alert-link" onClick={enableRestAlerts}><BellRinging /> Enable alert</button>}</small></div><div className="rest-actions"><Pressable onClick={() => adjustActiveTimer(-15)}>−15</Pressable>{timer.remaining > 0 && <Pressable className="timer-control" onClick={() => setTimer(current => current ? current.running ? { ...current, running: false, endAt: undefined } : { ...current, running: true, endAt: Date.now() + current.remaining * 1000 } : null)} ariaLabel={timer.running ? 'Pause timer' : 'Resume timer'}>{timer.running ? <Pause weight="fill" /> : <Play weight="fill" />}</Pressable>}<Pressable onClick={() => adjustActiveTimer(15)}>+15</Pressable><Pressable onClick={() => setTimer(null)}>{timer.remaining === 0 ? 'Done' : 'Cancel'}</Pressable></div></motion.section>}</AnimatePresence>
     <div className="logger-grid"><section className="note-panel"><div className="note-label-row"><label htmlFor="workout-note">Write it how you trained</label><div><Pressable onClick={() => setEditingRestTimes(true)}><ClockCountdown />Rest times</Pressable><Pressable onClick={() => setAddingExercise(true)}><Plus />Exercise</Pressable></div></div><p className="note-instruction">One exercise per line, then its sets: <code>Incline Chest Press 80x6 80x5</code></p><GeminiWorkoutEntry exercises={exercises} onApply={value => { setNote(value); setAutoSaveState('draft') }} /><div className="note-editor"><div className="previous-ghost" aria-hidden="true" style={{ transform: `translateY(-${ghostScroll}px)` }}>{ghostLines}</div><textarea id="workout-note" value={note} onChange={e => { setNote(e.target.value); setAutoSaveState('draft') }} onScroll={event => setGhostScroll(event.currentTarget.scrollTop)} placeholder={'Pull Up 70x8 70x5\nSeated Row 130x10 130x8\n\nFelt strong today'} autoFocus /></div><div className="note-footer"><span><Sparkle /> Complete sets save after you pause</span><span>{note.length} characters</span></div><div className="parse-summary" aria-live="polite">{result.exercises.length ? result.exercises.map(entry => <span key={entry.exercise.id}><Check />{entry.exercise.name} · {entry.sets.length} set{entry.sets.length === 1 ? '' : 's'}</span>) : <p>Add a set above or enter weights × reps beside an exercise below.</p>}</div>{result.issues.map((issue, index) => <div className="parse-issue" key={`${issue.line}-${index}`}><WarningCircle weight="fill" /><div><strong>Line {issue.line}: {issue.message}</strong><span>{issue.text}</span></div></div>)}</section>
       <CoachPanel sessions={data.sessions} /></div>
@@ -384,7 +396,7 @@ function Progress({ data, setData, navigate, setRoutineId }: { data: AppData; se
   const bestReps = points.length ? Math.max(...points.map(p => p.reps)) : 0
   const bestE1rm = records.length ? Math.max(...records.flatMap(r => r.exercise.sets.map(s => estimatedOneRepMax(s.weight, s.reps)))) : 0
   const sessions = [...data.sessions].filter(session => session.routineId === progressRoutineId).sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-  const edit = (session: Session) => { setData(d => ({ ...d, draft: { routineId: session.routineId, variationId: session.variationId, date: session.date, note: session.rawNote, order: session.actualExerciseOrder, editingSessionId: session.id, updatedAt: new Date().toISOString() } })); setRoutineId(session.routineId); navigate('log') }
+  const edit = (session: Session) => { setData(d => ({ ...d, drafts: d.draft && /\d/.test(d.draft.note) && d.draft.editingSessionId !== session.id ? [...(d.drafts ?? []).filter(item => item.routineId !== d.draft!.routineId), d.draft] : d.drafts, draft: { isHistorical: true, routineId: session.routineId, variationId: session.variationId, date: session.date, note: session.rawNote, order: session.actualExerciseOrder, editingSessionId: session.id, updatedAt: new Date().toISOString() } })); setRoutineId(session.routineId); navigate('log') }
   const metricMeta: Record<ChartMetric, { label: string; unit: string; help: string }> = {
     performance: { label: 'Rep-adjusted weight', unit: ' lb score', help: 'Average set weight, adjusted for reps. Best for comparing sessions.' },
     weight: { label: 'Highest weight', unit: ' lb', help: 'The heaviest completed set in each session.' },
@@ -414,7 +426,7 @@ function Settings({ data, setData, toast, cloud }: { data: AppData; setData: Rea
   return <div className="page"><PageHeader eyebrow="Your app" title="Settings" />
     <section className="settings-group"><div className="settings-title"><h2>Account</h2><p>Your workouts save to this account automatically.</p></div><div className="cloud-account"><span className="settings-icon"><LockKey weight="fill" /></span><div><strong>{cloud.email}</strong><small>{cloud.status === 'error' ? 'Changes not saved yet' : cloud.status === 'syncing' ? 'Saving…' : 'All changes saved'}</small></div></div>{cloud.status === 'error' && cloud.message && <><p role="alert" className="cloud-message error">{cloud.message}</p><Pressable className="settings-row" onClick={cloud.retry}><span className="settings-icon"><Repeat /></span><div><strong>Try again</strong><small>Reconnect to your account</small></div><ArrowRight /></Pressable></>}<Pressable className="settings-row" onClick={() => cloud.signOut()}><span className="settings-icon"><SignOut /></span><div><strong>Sign out</strong><small>Removes your workouts from this device</small></div><ArrowRight /></Pressable></section>
     <section className="settings-group danger-zone"><div className="settings-title"><h2>Reset</h2><p>These actions require confirmation and cannot be undone.</p></div><button className="settings-row danger" onClick={() => setConfirming('routines')}><span className="settings-icon"><Repeat /></span><div><strong>Reset routines</strong><small>History remains untouched</small></div><ArrowRight /></button><button className="settings-row danger" onClick={() => setConfirming('all')}><span className="settings-icon"><Trash /></span><div><strong>Clear all data</strong><small>Routines, sessions, and drafts</small></div><ArrowRight /></button></section>
-    <AnimatePresence>{confirming && <Sheet title={confirming === 'all' ? 'Clear all data?' : 'Reset routines?'} onClose={() => setConfirming(null)}><div className="confirm-copy"><WarningCircle weight="fill" /><p>{confirming === 'all' ? 'Every saved session and unfinished draft will be removed from this account and device.' : 'Your workout lists will return to the starter setup. Saved session history will remain unchanged.'}</p></div><div className="sheet-footer"><Pressable className="secondary-button" onClick={() => setConfirming(null)}>Cancel</Pressable><Pressable className="danger-button" onClick={() => { if (confirming === 'all') { clearData(); setData(createSeedData()) } else setData(d => ({ ...d, routines: createSeedData().routines, draft: undefined, drafts: undefined, nextRoutineId: createSeedData().nextRoutineId })); setConfirming(null); toast(confirming === 'all' ? 'All data cleared' : 'Routines reset') }}>{confirming === 'all' ? 'Clear everything' : 'Reset routines'}</Pressable></div></Sheet>}</AnimatePresence>
+    <AnimatePresence>{confirming && <Sheet title={confirming === 'all' ? 'Clear all data?' : 'Reset routines?'} onClose={() => setConfirming(null)}><div className="confirm-copy"><WarningCircle weight="fill" /><p>{confirming === 'all' ? 'Every saved session and unfinished draft will be removed from this account and device.' : 'Your workout lists will return to the starter setup. Saved session history will remain unchanged.'}</p></div><div className="sheet-footer"><Pressable className="secondary-button" onClick={() => setConfirming(null)}>Cancel</Pressable><Pressable className="danger-button" onClick={() => { if (confirming === 'all') { clearData(); setData(d => ({ ...createSeedData(), deleted: recordDeletions(d, d.sessions.map(s => s.id)) })) } else setData(d => ({ ...d, routines: createSeedData().routines, draft: undefined, drafts: undefined, nextRoutineId: createSeedData().nextRoutineId })); setConfirming(null); toast(confirming === 'all' ? 'All data cleared' : 'Routines reset') }}>{confirming === 'all' ? 'Clear everything' : 'Reset routines'}</Pressable></div></Sheet>}</AnimatePresence>
   </div>
 }
 

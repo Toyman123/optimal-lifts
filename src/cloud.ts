@@ -1,7 +1,8 @@
 import { createClient, type Session as AuthSession } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createSeedData } from './data'
-import { clearCloudOwnerId, clearData, getCloudOwnerId, getLocalDataUpdatedAt, normalizeData, setCloudOwnerId } from './storage'
+import { mergeData, sameContent, syncFields } from './merge'
+import { clearCloudOwnerId, clearData, clearUnsaved, getCloudOwnerId, getLocalDataUpdatedAt, getSyncBase, getUnsaved, isFullySaved, keepUnsaved, normalizeData, setCloudOwnerId, setSyncBase, type SyncBase } from './storage'
 import type { AppData } from './types'
 
 const projectUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
@@ -77,10 +78,20 @@ async function readCloudData(userId: string) {
   return { data: normalized, updatedAt: data.updated_at as string }
 }
 
-async function writeCloudData(userId: string, data: AppData) {
-  if (!supabase) return
-  const { error } = await supabase.from('user_workout_data').upsert({ user_id: userId, data, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-  if (error) throw error
+/** Saves only if the account still holds the version this device last read. Returns the new version, or null if it has moved on. */
+async function writeCloudData(userId: string, data: AppData, lastRead?: string) {
+  if (!supabase) return null
+  let updated_at = new Date().toISOString()
+  if (lastRead && Date.parse(updated_at) === Date.parse(lastRead)) updated_at = new Date(Date.parse(lastRead) + 1).toISOString()
+  const table = supabase.from('user_workout_data')
+  const { data: rows, error } = lastRead
+    ? await table.update({ data, updated_at }).eq('user_id', userId).eq('updated_at', lastRead).select('updated_at')
+    : await table.insert({ user_id: userId, data, updated_at }).select('updated_at')
+  if (error) {
+    if (!lastRead && error.code === '23505') return null // Another device created the row first.
+    throw error
+  }
+  return (rows?.[0]?.updated_at as string | undefined) ?? null
 }
 
 export function useCloudSync(data: AppData, setData: Dispatch<SetStateAction<AppData>>): CloudState {
@@ -96,8 +107,39 @@ export function useCloudSync(data: AppData, setData: Dispatch<SetStateAction<App
   const syncTimer = useRef<number | undefined>(undefined)
   const dirty = useRef(false)
   dataRef.current = data
+  const base = useRef<SyncBase | undefined>(undefined)
+  const saving = useRef<Promise<void>>(Promise.resolve())
   const userId = session?.user.id
+  const userRef = useRef(userId)
+  userRef.current = userId
   const hydrated = Boolean(userId && hydratedId === userId)
+
+  /** Saves the current log. If another device saved first, combines both copies and tries again. */
+  const push = useCallback(async (id: string) => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (userRef.current !== id) return
+      const local = dataRef.current
+      const savedAt = await writeCloudData(id, local, base.current?.updatedAt)
+      if (userRef.current !== id) return
+      if (savedAt) {
+        base.current = { userId: id, updatedAt: savedAt, fields: syncFields(local) }
+        dirty.current = dataRef.current !== local
+        setSyncBase(base.current, dirty.current)
+        return
+      }
+      const remote = await readCloudData(id)
+      if (userRef.current !== id) return
+      if (remote) {
+        const fields = base.current?.fields
+        const before = dataRef.current
+        const merged = mergeData(before, remote.data, fields)
+        dataRef.current = merged
+        setData(current => current === before ? merged : mergeData(current, remote.data, fields))
+      }
+      base.current = remote ? { userId: id, updatedAt: remote.updatedAt, fields: syncFields(remote.data) } : undefined
+    }
+    throw new Error('Another device is saving to this account. Your changes are kept here; try again in a moment.')
+  }, [setData])
 
   useEffect(() => {
     if (!supabase) return
@@ -134,21 +176,33 @@ export function useCloudSync(data: AppData, setData: Dispatch<SetStateAction<App
       try {
         const remote = await readCloudData(userId)
         if (cancelled) return
-        const localOwner = getCloudOwnerId()
+        const owner = getCloudOwnerId()
+        const someoneElses = Boolean(owner && owner !== userId)
         const localUpdatedAt = getLocalDataUpdatedAt()
-        if (!remote) {
-          // New account: keep this device's data only if it isn't another user's.
-          const initial = localOwner && localOwner !== userId ? createSeedData() : dataRef.current
-          await writeCloudData(userId, initial)
-          if (cancelled) return
-          setData(initial)
-        } else if (localOwner === userId && localUpdatedAt && localUpdatedAt > remote.updatedAt) {
-          await writeCloudData(userId, dataRef.current)
-        } else {
-          setData(remote.data)
+        const kept = getUnsaved(userId)
+        const local = owner === userId && localUpdatedAt
+          ? { data: kept ? mergeData(dataRef.current, kept.data) : dataRef.current, updatedAt: localUpdatedAt, base: kept ? undefined : getSyncBase(userId) }
+          : kept
+        // Set aside the last person's unsaved workouts before this account's data replaces them here.
+        if (owner && someoneElses) {
+          if (localUpdatedAt && !isFullySaved(owner)) keepUnsaved(owner, { data: dataRef.current, updatedAt: localUpdatedAt, base: getSyncBase(owner) })
+          clearData(); clearCloudOwnerId()
         }
-        if (cancelled) return
+        let next: AppData
+        // New account: keep this device's data only if it isn't another user's.
+        if (!remote) next = local?.data ?? (someoneElses ? createSeedData() : dataRef.current)
+        else if (!local) next = remote.data
+        else if (local.base) next = mergeData(local.data, remote.data, local.base.fields)
+        else next = Date.parse(local.updatedAt ?? '') > Date.parse(remote.updatedAt) ? mergeData(local.data, remote.data) : mergeData(remote.data, local.data)
+        base.current = remote ? { userId, updatedAt: remote.updatedAt, fields: syncFields(remote.data) } : undefined
+        const changed = !remote || !sameContent(next, remote.data)
         setCloudOwnerId(userId)
+        setSyncBase(local?.base ?? (changed ? undefined : base.current), changed)
+        dataRef.current = next
+        setData(next)
+        if (changed) await push(userId)
+        clearUnsaved(userId)
+        if (cancelled) return
         dirty.current = false
         setHydratedId(userId)
         setStatus('synced')
@@ -157,14 +211,17 @@ export function useCloudSync(data: AppData, setData: Dispatch<SetStateAction<App
       }
     })()
     return () => { cancelled = true }
-  }, [userId, hydratedId, authReady, attempt, setData])
+  }, [userId, hydratedId, authReady, attempt, setData, push])
 
-  const flush = useCallback(async () => {
-    if (!userId || !dirty.current) return
-    window.clearTimeout(syncTimer.current)
-    try { setStatus('syncing'); await writeCloudData(userId, dataRef.current); dirty.current = false; setStatus('synced'); setMessage(undefined) }
-    catch (error) { setStatus('error'); setMessage(friendly(error, 'Could not save your latest changes.')) }
-  }, [userId])
+  const flush = useCallback(() => {
+    saving.current = saving.current.then(async () => {
+      if (!userId || !dirty.current || userRef.current !== userId) return
+      window.clearTimeout(syncTimer.current)
+      try { setStatus('syncing'); await push(userId); if (userRef.current === userId) { setStatus('synced'); setMessage(undefined) } }
+      catch (error) { if (userRef.current === userId) { setStatus('error'); setMessage(friendly(error, 'Could not save your latest changes.')) } }
+    })
+    return saving.current
+  }, [userId, push])
 
   // Save every change to the account shortly after it happens.
   const skipFirst = useRef<string | undefined>(undefined)
@@ -172,6 +229,7 @@ export function useCloudSync(data: AppData, setData: Dispatch<SetStateAction<App
     if (!hydrated || !userId) return
     if (skipFirst.current !== userId) { skipFirst.current = userId; return }
     dirty.current = true
+    setSyncBase(base.current, true)
     window.clearTimeout(syncTimer.current)
     syncTimer.current = window.setTimeout(() => { void flush() }, 900)
     return () => window.clearTimeout(syncTimer.current)
@@ -221,12 +279,12 @@ export function useCloudSync(data: AppData, setData: Dispatch<SetStateAction<App
     if (window.location.hash.includes('type=recovery') || window.location.hash.includes('access_token')) window.history.replaceState(null, '', '#dashboard')
   }
   const signOut = async () => {
-    let saved = true
-    if (dirty.current) { await flush(); saved = !dirty.current }
+    if (hydrated && dirty.current) await flush()
+    const saved = hydrated ? !dirty.current : Boolean(userId && isFullySaved(userId))
     if (supabase) await supabase.auth.signOut()
     setRecovering(false)
     // Leave nothing behind for the next person unless it failed to save.
-    if (saved) { clearData(); clearCloudOwnerId(); setData(createSeedData()) }
+    if (saved) { clearData(); clearCloudOwnerId(); setSyncBase(undefined, false); setData(createSeedData()) }
     setHydratedId(undefined); setSession(null); setStatus('signed-out'); setMessage(undefined)
   }
   const retry = () => { setMessage(undefined); setAttempt(n => n + 1) }
