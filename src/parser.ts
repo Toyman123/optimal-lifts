@@ -1,4 +1,4 @@
-import type { Exercise, ParsedExercise, ParseIssue, ParseResult, SetEntry } from './types'
+import type { Exercise, ParsedExercise, ParseIssue, ParseResult, Session, SetEntry } from './types'
 
 const uid = () => Math.random().toString(36).slice(2, 10)
 const normal = (value: string) => value.toLowerCase().replace(/[^a-z0-9+]/g, '')
@@ -17,13 +17,40 @@ function nameLength(line: string, name: string) {
   return match ? Math.max(match[0].length, exact) : 0
 }
 
+/** The longest name at the start of `line`. On a tie, exercises in use come first, then the exact name. */
 function findExercise(line: string, exercises: Exercise[]) {
-  let best: { exercise: Exercise; length: number } | undefined
+  let best: { exercise: Exercise; length: number; rank: number[] } | undefined
   for (const exercise of exercises) for (const name of [exercise.name, ...exercise.aliases]) {
     const length = nameLength(line, name)
-    if (length > (best?.length ?? 0)) best = { exercise, length }
+    if (!length) continue
+    const exact = normal(line.slice(0, length)) === normal(name)
+    const rank = [length, exercise.archived ? 0 : 1, exact ? name === exercise.name ? 2 : 1 : 0, exercise.name.length]
+    const difference = rank.map((value, i) => value - (best?.rank[i] ?? 0)).find(Boolean) ?? 0
+    if (!best || difference > 0) best = { exercise, length, rank }
   }
   return best
+}
+
+// "1. Squat", "A) Squat", "superset: Squat"
+const NUMBERING = /^\s*(?:(?:\d{1,2}|[a-z]\d?)[.):]\s+|(?:superset|ss)\b\s*:?\s*)/i
+const BETWEEN = /\s*(?:[/+;,|&]|\b(?:superset(?:ted)?|ss|then|and|with)\b)\s*/giy
+
+/** Splits "squat 225x5 / bench 135x8" so each lift keeps its own sets. */
+function splitLine(line: string, exercises: Exercise[]): string[] {
+  const numbered = line.replace(NUMBERING, '')
+  if (numbered !== line && findExercise(numbered, exercises)) return splitLine(numbered, exercises)
+  for (let index = 1; index < line.length; index++) {
+    if (!/[^a-z0-9]/i.test(line[index - 1]) || !/\d/.test(line.slice(0, index))) continue
+    BETWEEN.lastIndex = index
+    const separator = BETWEEN.exec(line)
+    const start = index + (separator?.[0].length ?? 0)
+    const rest = line.slice(start)
+    if (!/^[a-z]/i.test(rest)) continue
+    const found = findExercise(rest, exercises)
+    const separated = Boolean(separator?.[0].trim()) || /[/+;,|&]\s*$/.test(line.slice(0, start))
+    if (found && (separated ? /\d/ : /^\s*[:\-–—]?\s*(?:bw|body\s*weight|\+?\s*\d|x\s*\d)/i).test(rest.slice(found.length))) return [line.slice(0, index), ...splitLine(rest, exercises)]
+  }
+  return [line]
 }
 
 // A whole number this small reads equally well as a set count ("5x5"), so it needs a unit to be a weight.
@@ -41,11 +68,11 @@ const BODY = String.raw`(?<![a-z])(?:bw|body\s*weight)(?:\s*\+\s*(\d+(?:\.\d+)?)
 const STOP = String.raw`(?![\d%]|\.\d|${UNIT}|\s*sets?\b)`
 const REPS = String.raw`\d+${STOP}(?:\s*reps?\b)?`
 const TIMES = String.raw`(?:\s*x\s*|\s*sets?\s*(?:of|x)?\s*)`
-const GAP = String.raw`(?:\s*:\s*|\s+-\s+|\s+)`
+const GAP = String.raw`(?:\s*:\s*|\s+-\s+|\s+(?:for\s+)?)`
 // "135x8, 225 5,5,5": the 225 opens a new group, it is not a rep count.
 const NOT_LOAD = String.raw`(?!\s*x|\s+\d+\s*,\s*\d|\s+(?:[1-9]|10)\s*x)`
 const NEXT = String.raw`(?:,(?:[12]?\d|30)${STOP}(?!\s*x)|\s*,\s+(?:[12]?\d|30)${STOP}${NOT_LOAD})`
-const CROSS = String.raw`\s*x\s*(${REPS}(?:(?:(?:x\s*|\s+x\s+)${REPS})+|${NEXT}+)?)`
+const CROSS = String.raw`(?:\s*x\s*|\s+for\s+)(${REPS}(?:(?:(?:x\s*|\s+x\s+)${REPS})+|${NEXT}+)?)`
 const LIST = String.raw`(\d+(?:,\d+${STOP}(?!\s*x)|\s*,\s+\d+${STOP}${NOT_LOAD})+)`
 const at = (pattern: string) => new RegExp(pattern, 'iy')
 
@@ -53,31 +80,43 @@ const FORMS = [
   ['body-sets', at(`${BODY}${GAP}(\\d+)${TIMES}(${REPS})(?!\\s*x)`)],
   ['body-cross', at(`${BODY}${CROSS}`)],
   ['body-list', at(`${BODY}${GAP}${LIST}`)],
-  ['sets-at-load', at(`(?<![a-z\\d.])(1?\\d|20)${TIMES}(${REPS})\\s*@\\s*(\\d+(?:\\.\\d+)?)(?![\\d.%])(${UNIT}?)`)],
+  ['sets-at-load', at(`(?<![a-z\\d.])(1?\\d|20)${TIMES}(${REPS})\\s*(?:@|at\\s)\\s*(\\d+(?:\\.\\d+)?)(?![\\d.%])(${UNIT}?)`)],
   ['load-sets', at(`${LOAD}${GAP}([1-9]|10)${TIMES}(${REPS})(?!\\s*x)`)],
   ['load-list', at(`${LOAD}${GAP}${LIST}`)],
+  ['sets-reps-load', at(`(?<![a-z\\d.])([1-9]|10)\\s*x\\s*(\\d+)\\s*x\\s*(\\d+(?:\\.\\d+)?)(?![\\d.]\\d|\\d)(${UNIT}?)(?!\\s*x)`)],
   ['load-cross', at(`${LOAD}${CROSS}`)],
-  ['carry', at(`(?<![a-z0-9])${CROSS.slice(3)}`)],
+  ['carry', at(`(?<![a-z0-9(])x\\s*(${REPS}(?:(?:(?:x\\s*|\\s+x\\s+)${REPS})+|${NEXT}+)?)`)],
   ['reps-list', at(`(?<![a-z\\d.])((?:[12]?\\d|30)${NEXT}+)`)],
+  ['reps-only', at(`((?:[12]?\\d|30))(?:\\s*reps?)?\\s*$`)],
 ] as const
 
 type LineIssue = Pick<ParseIssue, 'kind' | 'message'>
 const ambiguous = (message: string): LineIssue => ({ kind: 'ambiguous', message })
 const UNREAD = ambiguous('Some of these numbers could not be read as sets. Write each set as weight x reps, like 135x8.')
 
-/** Numbers left beside the sets. A note such as "RPE 8" or "2 RIR" is fine; a possible missed set is not. */
+// Numbers that are clearly notes: effort, rest, ordinals, dates, scores.
+const NOTE_NUMBERS = /\b(?:rpe|rir)\s*:?\s*\d+(?:\.\d+)?(?:\s*[-–/]\s*\d+(?:\.\d+)?)?|\b\d+(?:\.\d+)?(?:\s*[-–]\s*\d+)?\s*(?:rir|rpe|%|(?:s|secs?|seconds?|m|mins?|minutes?|hrs?|hours?|st|nd|rd|th|rm)\b|(?:reps?\s+)?(?:(?:more\s+)?(?:left\s+)?in\s+(?:the\s+)?(?:tank|reserve)|left|short|more(?!\s+sets?))\b)|\b\d+:\d\d\b|\b\d{1,2}\/(?:10|\d{1,2}\/\d{2,4})\b|@\s*(?:\d|10)(?:\.\d+)?(?![\d.])(?!\s*(?:lb|kg|pound|kilo))/gi
+const NUMBERED_SET = /^\s*(?:sets?\s*)?\d{1,2}\s*[.):]/i
+const PLAN = /\b(?:goal|target|aim(?:ing)?|next|planned|last\s+(?:time|week|month|session|workout)|previous(?:ly)?|prev)\b/i
+
+/** Whether a line without readable sets has numbers that might be one. */
+const hasUnreadNumbers = (text: string) => /\d/.test(text.replace(NOTE_NUMBERS, ' ')) && !PLAN.test(text)
+
+/** Numbers left beside the sets. A note such as "RPE 8" is fine; a possible missed set is not. */
 const looksLikeMissedSet = (text: string) => {
-  const rest = text.replace(/^[\s,;:/|&+\-–—.]+/, '')
-  const target = rest.match(/^@\s*(\d+(?:\.\d+)?)(\s*%)?/)
-  if (target) return !target[2] && (Number(target[1]) > SMALL_LOAD || new RegExp(`^@\\s*[\\d.]+${UNIT}`, 'i').test(rest))
-  return /^(?:(?:for|then|and|plus|times|x)\s*)*\d+(?:\.\d+)?(?![\d%]|\.\d|\s*(?:rir|rpe|min|sec|(?:s|st|nd|rd|th)\b))/i.test(rest)
+  const rest = text.replace(NOTE_NUMBERS, ' ').replace(/^[\s,;:/|&+\-–—.]+/, '')
+  return /^(?:(?:for|then|and|plus|times|x|@|at)\s*)*\d/i.test(rest) || /\(\s*(?:x\s*\d+|\d+\s*(?:x|sets?)?)\s*\)/i.test(rest) || /\b\d+\s*(?:more\s+)?sets?\b/i.test(rest)
 }
+
+// Words that belong beside a set. Anything else before a set may be another exercise.
+const SET_WORDS = new Set('warm warmup warmups warming up work working top back off backoff down set sets drop dropset dropsets superset then last first second third left right l r both each side arm leg one two three amrap pause paused tempo final next finish finisher finished rest rested slow heavy light easy felt feel feeling good great ok okay fine bad hard tough strong weak tired failed fail failure again also plus and did only same max pr new day week round weight added with to at for of the a an was were is it on in no so but my got hit went now bit too very really pretty tried try myo cluster opener single double triple reps rep x lb lbs pounds bw bodyweight form better worse assisted assist rir rpe'.split(' '))
+const namesSomethingElse = (text: string) => (text.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) ?? []).some(word => word.length > 1 && !SET_WORDS.has(word))
 
 function parseSets(value: string, bodyweight: boolean, carried: number | undefined) {
   const sets: SetEntry[] = []
   const issues: LineIssue[] = []
   const gaps: string[] = []
-  let index = 0; let gapStart = 0
+  let index = 0; let gapStart = 0; let afterSingle = false
   const add = (form: string, weight: number, reps: number[], unit = '', explicit = false) => {
     carried = undefined
     if (/k/i.test(unit)) { issues.push(ambiguous(`Weights are saved in pounds. ${weight} kg is about ${Math.round(weight * 2.20462 * 10) / 10} lb, so enter the pounds instead.`)); return }
@@ -97,30 +136,49 @@ function parseSets(value: string, bodyweight: boolean, carried: number | undefin
   while (index < value.length) {
     let found: { form: (typeof FORMS)[number][0]; match: RegExpExecArray } | undefined
     for (const [form, pattern] of FORMS) {
-      if (form === 'reps-list' && (!bodyweight || carried || value.slice(0, index).trim())) continue
+      if (form.startsWith('reps-') && (!bodyweight || carried || value.slice(0, index).trim())) continue
       pattern.lastIndex = index
       const match = pattern.exec(value)
+      // 3 x 8 x 40 could still be a load of 3; past 30 the last number is not reps.
+      if (match && form === 'sets-reps-load' && !match[4] && Number(match[3]) <= 30) continue
       if (match) { found = { form, match }; break }
     }
     if (!found) { index++; continue }
     const { form, match } = found
     gaps.push(value.slice(gapStart, index))
     const [, a, b, c, d] = match
+    const single = afterSingle && !value.slice(gapStart, index).trim()
+    afterSingle = false
     if (form === 'body-sets') add(form, Number(a ?? 0), repeat(c, d), b, true)
     else if (form === 'sets-at-load') add(form, Number(c), repeat(a, b), d)
+    else if (form === 'sets-reps-load') add(form, Number(c), repeat(a, b), d, true)
     else if (form === 'load-sets') add(form, Number(a), repeat(c, d), b)
     else {
-      const text = form === 'carry' || form === 'reps-list' ? a : c
+      const text = form === 'carry' || form.startsWith('reps-') ? a : c
       const reps = text.match(/\d+/g)!.map(Number)
-      if (/x/i.test(text) && reps.length === 2) {
+      if (/x/i.test(text) && reps.length === 2 && form === 'load-cross' && Number(a) <= SMALL_LOAD) {
+        carried = undefined
+        issues.push(ambiguous(`Write the weight first, then sets x reps, like 135 ${reps[0] > 30 ? '3x8' : `${a}x${reps[0]}`}.`))
+      } else if (bodyweight && form === 'load-cross' && !b && Number.isInteger(Number(a)) && Number(a) >= 1 && Number(a) <= 4 && reps.length === 1) {
+        add(form, 0, repeat(a, String(reps[0])), '', true)
+      } else if (form === 'carry' && single && reps.length === 1 && reps[0] <= 5 && !/^\s*,?\s*x\s*\d/i.test(value.slice(index + match[0].length))) {
+        issues.push(ambiguous(`Is x${reps[0]} another set of ${reps[0]}, or ${reps[0]} sets? Write the weight again for another set, or sets x reps after the weight, like 135 3x8.`))
+        carried = undefined
+      } else if (/x/i.test(text) && reps.length === 2) {
         carried = undefined
         const load = !a || form === 'carry' ? (bodyweight ? 'bw ' : '') : `${form === 'body-cross' ? 'bw+' : ''}${a} `
         issues.push(ambiguous(`Is that ${reps[1]} sets of ${reps[0]}, or sets of ${reps[0]} and ${reps[1]}? Write ${load}${reps[1]}x${reps[0]} or ${load}${reps[0]},${reps[1]}.`))
       } else if (form === 'carry') {
         const weight = carried ?? (bodyweight ? 0 : undefined)
-        if (weight === undefined) issues.push({ kind: 'incomplete', message: 'A completed set needs both weight and reps.' })
+        // "45s x 10": the number in front is probably the load.
+        if (/\d/.test(value.slice(gapStart, index).replace(NUMBERED_SET, ''))) issues.push(UNREAD)
+        else if (weight === undefined) issues.push({ kind: 'incomplete', message: 'A completed set needs both weight and reps.' })
         else add(form, weight, reps, '', true)
-      } else add(form, form === 'reps-list' ? 0 : Number(a ?? 0), reps, form === 'reps-list' ? '' : b, form === 'reps-list' || form.startsWith('body'))
+      } else {
+        const repsOnly = form.startsWith('reps-')
+        add(form, repsOnly ? 0 : Number(a ?? 0), reps, repsOnly ? '' : b, repsOnly || form.startsWith('body'))
+        afterSingle = form === 'load-cross' && reps.length === 1
+      }
     }
     index = gapStart = match.index + match[0].length
   }
@@ -129,26 +187,27 @@ function parseSets(value: string, bodyweight: boolean, carried: number | undefin
   // List numbering ("1. 135x8") is neither a set nor a comment.
   if (matched) gaps[0] = gaps[0].replace(/^\s*\d{1,2}[.):]\s*$/, '')
   if (matched && gaps.some(gap => looksLikeMissedSet(gap) || /^\W*(?:kgs?|kilos?)\b/i.test(gap))) issues.push(UNREAD)
-  if (matched && bodyweight && gaps.slice(0, -1).some(gap => /assist|\b(?:bw|body\s*weight)\s*[-–]\s*$/i.test(gap))) issues.push(ambiguous('Only added weight can be saved. For assisted sets, write bw x reps and put the assistance after it.'))
+  const before = gaps.slice(0, -1)
+  if (bodyweight && before.some(gap => /assist|\b(?:bw|body\s*weight)\s*[-–]\s*$/i.test(gap) || /(?:^|\s)[-–]$/.test(gap))) issues.push(ambiguous('Only added weight can be saved. For assisted sets, write bw x reps and put the assistance after it.'))
+  if (before.some(gap => PLAN.test(gap)) || /^\W*(?:goal|target)\W*$/i.test(gaps[gaps.length - 1]) && matched) issues.push(ambiguous('This looks like a plan or an earlier workout, not a set you did today. Write it without x, like goal 225.'))
+  else if (before.some((gap, i) => i > 0 && namesSomethingElse(gap)) || /(?:[/+&]|\b(?:ss|superset(?:ted)?)\b)\s*[a-z]/i.test(gaps[0]) && namesSomethingElse(gaps[0]) && matched) issues.push({ kind: 'unrecognized', message: 'These sets may belong to another exercise. Put each exercise on its own line, or move the comment after the sets.' })
   return { sets, issues, matched, lead: matched ? gaps[0] : '', comment: gaps.map(gap => /[^\s,;:/|&+\-–—.]/.test(gap) ? gap : ' ').join(' '), carried }
 }
 
-// Words that start a line of sets without naming a different exercise, as in "warmup 95x10".
-const SET_WORDS = /\b(?:warm|sets?|drop|then|top|back|last|first|second|third|work|left|right|both|each|amrap|pause|tempo|final|next|finish|rest|slow|heavy|light|easy|felt|feel|good|hard|fail|again|also|plus|and|did|only|same|max|pr|day|round|weight|added|with|assist)/i
-
 export function parseWorkoutNote(note: string, exercises: Exercise[]): ParseResult {
   // Accept the multiplication character shown by previous-set hints and iOS keyboards.
-  note = note.replace(/[×✕]/g, 'x')
+  note = note.replace(/[×✕]/g, 'x').replace(/(\d\s*)\*(?=\s*\d)/g, '$1x')
   const parsed = new Map<string, ParsedExercise>()
   const issues: ParseIssue[] = []
   const sessionComments: string[] = []
   let current: Exercise | undefined
   let carried: number | undefined
-  note.split(/\r?\n/).forEach((raw, index) => {
-    const line = raw.trim()
+  // A line of words under a lift is a comment, unless sets follow it: then it may be an exercise we do not know.
+  let possibleName: string | undefined
+  note.split(/\r?\n/).flatMap((raw, index) => splitLine(raw.trim(), exercises).map(text => ({ line: text.trim(), index }))).forEach(({ line, index }) => {
     if (!line) return
     const recognized = findExercise(line, exercises)
-    if (recognized) { current = recognized.exercise; carried = undefined }
+    if (recognized) { current = recognized.exercise; carried = undefined; possibleName = undefined }
     if (!current) {
       if (/\d/.test(line)) issues.push({ line: index + 1, text: line, kind: 'unrecognized', message: 'Name the exercise for these numbers.' })
       else sessionComments.push(line)
@@ -158,11 +217,12 @@ export function parseWorkoutNote(note: string, exercises: Exercise[]): ParseResu
     const result = parseSets(values, current.bodyweight, carried)
     carried = result.carried
     const lineIssues = result.issues
-    if (!recognized && result.matched && /[a-z]{3}/i.test(result.lead) && !SET_WORDS.test(result.lead)) {
+    if (!recognized && result.matched && (possibleName || namesSomethingElse(result.lead))) {
       // "Deadlift 315x5" under another lift must not be saved as that lift.
       result.sets = []
-      lineIssues.unshift({ kind: 'unrecognized', message: 'This exercise is not in the workout. Add it first, or move the comment after the sets.' })
+      lineIssues.unshift({ kind: 'unrecognized', message: possibleName ? `If "${possibleName}" is an exercise, add it to the workout first. If it is a comment, move it below the sets.` : 'This exercise is not in the workout. Add it first, or move the comment after the sets.' })
     }
+    if (!recognized && !result.matched && !/\d/.test(line) && namesSomethingElse(line)) possibleName = line
     const incompleteSet = new RegExp(`\\b\\d+(?:\\.\\d+)?${UNIT}?\\s*x\\s*(?:$|[^\\d\\s])`, 'i').test(values)
     if (incompleteSet) lineIssues.unshift({ kind: 'incomplete', message: 'Finish the set by adding reps after ×.' })
     if (lineIssues.length) issues.push({ line: index + 1, text: line, ...lineIssues[0] })
@@ -175,13 +235,13 @@ export function parseWorkoutNote(note: string, exercises: Exercise[]): ParseResu
       } else parsed.set(current.id, { exercise: current, sets: result.sets, comment: comment || undefined, sourceLines: [index + 1] })
     } else if (recognized && values) {
       if (lineIssues.length) return
-      if (/\d/.test(values)) issues.push({ line: index + 1, text: line, kind: 'incomplete', message: 'A completed set needs both weight and reps.' })
+      if (hasUnreadNumbers(values)) issues.push({ line: index + 1, text: line, kind: 'incomplete', message: 'A completed set needs both weight and reps.' })
       else {
         const existing = parsed.get(current.id)
         if (existing) existing.comment = [existing.comment, values].filter(Boolean).join(' · ')
         else parsed.set(current.id, { exercise: current, sets: [], comment: values || undefined, sourceLines: [index + 1] })
       }
-    } else if (!recognized && /\d/.test(line)) {
+    } else if (!recognized && hasUnreadNumbers(line)) {
       if (!lineIssues.length) issues.push({ line: index + 1, text: line, kind: 'ambiguous', message: 'Could not confidently read these sets.' })
     } else if (!recognized) {
       const existing = parsed.get(current.id)
@@ -189,6 +249,28 @@ export function parseWorkoutNote(note: string, exercises: Exercise[]): ParseResu
     }
   })
   return { exercises: [...parsed.values()].filter((item) => item.sets.length > 0), issues, sessionComment: sessionComments.join(' · ') || undefined }
+}
+
+/**
+ * The exercises a note may name. A saved session keeps its own exercises, under the names it was saved with,
+ * even if they have since been renamed, archived, or removed from the routine.
+ */
+export function matchableExercises(exercises: Exercise[], stored?: Session): Exercise[] {
+  const saved = (stored?.exercises ?? []).map((entry): Exercise => {
+    const current = exercises.find(exercise => exercise.id === entry.exerciseId)
+    return { id: entry.exerciseId, name: entry.exerciseName, aliases: current ? [current.name, ...current.aliases] : [], bodyweight: entry.sets[0]?.bodyweight ?? current?.bodyweight ?? false }
+  })
+  return [...saved, ...exercises.filter(exercise => !saved.some(item => item.id === exercise.id))]
+}
+
+/** Reads a note, or, when it is exactly the note of a saved session, returns the sets that session already has. */
+export function readNote(note: string, exercises: Exercise[], stored?: Session): ParseResult {
+  if (!stored || stored.rawNote !== note) return parseWorkoutNote(note, exercises)
+  return {
+    exercises: stored.exercises.map(entry => ({ exercise: exercises.find(exercise => exercise.id === entry.exerciseId) ?? { id: entry.exerciseId, name: entry.exerciseName, aliases: [], bodyweight: entry.sets[0]?.bodyweight ?? false }, sets: entry.sets, comment: entry.comment, sourceLines: [] })),
+    issues: [],
+    sessionComment: stored.comment,
+  }
 }
 
 export const estimatedOneRepMax = (weight: number, reps: number) => Math.round(weight * (1 + reps / 30) * 10) / 10

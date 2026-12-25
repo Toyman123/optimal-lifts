@@ -79,6 +79,8 @@ export type AppData = {
   drafts?: Draft[]
   restSeconds?: Record<string, number>
   nextRoutineId?: string
+  /** When sessions were deleted, by id, so sync does not restore them. */
+  deleted?: Record<string, string>
 }
 
 export type ParsedExercise = {

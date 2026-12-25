@@ -1,46 +1,57 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, Barbell, Check, ClockCountdown, Pause, Play, Plus, Trash } from '@phosphor-icons/react'
 import { GeminiWorkoutEntry } from './GeminiWorkoutEntry'
-import { parseWorkoutNote, writeSet } from './parser'
+import { recordDeletions } from './merge'
+import { matchableExercises, parseWorkoutNote, readNote, writeSet } from './parser'
 import { formatClock, workoutKey, type WorkoutClock } from './useRestTimer'
 import { newlyLoggedExerciseIds } from './timer'
-import type { AppData, Draft, Routine, Session, WorkoutRow } from './types'
+import type { AppData, Draft, Exercise, ParseResult, Session, WorkoutRow } from './types'
 
 const uid = () => crypto.randomUUID()
 const blank = (weight = '', reps = ''): WorkoutRow => ({ id: uid(), weight, reps, completed: false })
 export const validRow = (row: WorkoutRow) => row.weight.trim() !== '' && Number.isFinite(Number(row.weight)) && Number(row.weight) >= 0 && Number(row.weight) <= 2000 && /^\d+$/.test(row.reps) && Number(row.reps) > 0 && Number(row.reps) <= 100
 
-export function hydrateRows(draft: Draft, routine: Routine) {
-  if (draft.rows) return draft.rows
-  const parsed = parseWorkoutNote(draft.note, routine.exercises)
-  return Object.fromEntries(routine.exercises.map(exercise => {
-    const entry = parsed.exercises.find(item => item.exercise.id === exercise.id)
-    return [exercise.id, entry?.sets.map(set => ({ id: set.id, weight: String(set.weight), reps: String(set.reps), completed: true, effort: set.effort })) ?? [blank(exercise.bodyweight ? '0' : '')]]
-  }))
+const rowsFrom = (parsed: ParseResult, exercises: Exercise[]): Record<string, WorkoutRow[]> => Object.fromEntries(exercises.map(exercise => {
+  const entry = parsed.exercises.find(item => item.exercise.id === exercise.id)
+  return [exercise.id, entry?.sets.map(set => ({ id: set.id, weight: String(set.weight), reps: String(set.reps), completed: true, effort: set.effort })) ?? [blank(exercise.bodyweight ? '0' : '')]]
+}))
+
+const matchesSession = (rows: Record<string, WorkoutRow[]>, session: Session) => {
+  const done = Object.entries(rows).flatMap(([id, list]) => list.filter(row => row.completed).map(row => `${id} ${Number(row.weight)}x${Number(row.reps)}`))
+  const saved = session.exercises.flatMap(entry => entry.sets.map(set => `${entry.exerciseId} ${set.weight}x${set.reps}`))
+  return done.sort().join() === saved.sort().join()
 }
 
 export function WorkoutLogger({ data, setData, clock, onBack, onFinish, toast, coach }: { data: AppData; setData: Dispatch<SetStateAction<AppData>>; clock: WorkoutClock; onBack: () => void; onFinish: () => void; toast: (message: string) => void; coach?: React.ReactNode }) {
   const draft = data.draft!
   const routine = data.routines.find(item => item.id === draft.routineId)!
-  const initialParsed = useRef(parseWorkoutNote(draft.note, routine.exercises))
+  const sessionId = useRef(draft.editingSessionId ?? uid())
+  const stored = data.sessions.find(s => s.id === sessionId.current)
+  // The session's own exercises stay readable even if they were renamed or archived since.
+  const known = useRef(stored)
+  const allExercises = matchableExercises(routine.exercises, known.current)
+  const read = (note: string) => readNote(note, allExercises, stored)
+  const initialParsed = useRef(read(draft.note))
   const [entryMode, setEntryMode] = useState<'notes' | 'sets'>(draft.entryMode ?? 'notes')
-  const toNote = (values: Record<string, WorkoutRow[]>) => [initialParsed.current.sessionComment, ...[...new Set([...draft.order, ...routine.exercises.map(e => e.id)])].map(id => routine.exercises.find(e => e.id === id)).filter((e): e is Routine['exercises'][number] => Boolean(e && !e.archived)).map(exercise => {
+  const hasSets = (list?: WorkoutRow[]) => Boolean(list?.some(row => row.completed || row.reps))
+  const toNote = (values: Record<string, WorkoutRow[]>) => [initialParsed.current.sessionComment, ...[...new Set([...draft.order, ...allExercises.map(e => e.id)])].map(id => allExercises.find(e => e.id === id)).filter((e): e is Exercise => Boolean(e && (!e.archived || hasSets(values[e.id])))).map(exercise => {
     const sets = (values[exercise.id] ?? []).filter(row => row.weight || row.reps).map(row => writeSet(row.weight, row.reps, exercise.bodyweight)).join(' ')
     const comment = initialParsed.current.exercises.find(item => item.exercise.id === exercise.id)?.comment
     return [exercise.name, sets, comment].filter(Boolean).join('\n')
   })].filter(Boolean).join('\n\n')
   const [notesText, setNotesText] = useState(() => draft.rows && !draft.entryMode ? toNote(draft.rows) : draft.note)
-  const [rows, setRows] = useState(() => hydrateRows(entryMode === 'notes' ? { ...draft, note: notesText, rows: undefined } : draft, routine))
+  const [rows, setRows] = useState(() => entryMode === 'sets' && draft.rows ? draft.rows : rowsFrom(read(notesText), allExercises))
   const rowsRef = useRef(rows)
-  const sessionId = useRef(draft.editingSessionId ?? uid())
+  // Rows already in the saved session, so changing only its date or order never rebuilds its sets.
+  const savedRows = useRef(stored && matchesSession(rows, stored) ? rows : undefined)
   const [newExercise, setNewExercise] = useState('')
   const [error, setError] = useState('')
   const [orderName, setOrderName] = useState('')
   const [needsOrder, setNeedsOrder] = useState(false)
   const [restSettings, setRestSettings] = useState(false)
   const [historyId, setHistoryId] = useState<string>()
-  const order = [...new Set([...draft.order, ...routine.exercises.filter(e => !e.archived).map(e => e.id)])]
-  const exercises = order.map(id => routine.exercises.find(e => e.id === id)).filter((e): e is Routine['exercises'][number] => Boolean(e && !e.archived))
+  const order = [...new Set([...draft.order, ...allExercises.filter(e => !e.archived || hasSets(rows[e.id])).map(e => e.id)])]
+  const exercises = order.map(id => allExercises.find(e => e.id === id)).filter((e): e is Exercise => Boolean(e && (!e.archived || hasSets(rows[e.id]))))
   const key = workoutKey(draft)
   const completed = Object.values(rows).flat().filter(row => row.completed && validRow(row)).length
   const previous = (id: string) => [...data.sessions].filter(s => s.id !== sessionId.current && s.routineId === routine.id).sort((a, b) => b.date.localeCompare(a.date) || b.savedAt.localeCompare(a.savedAt)).find(s => s.exercises.some(e => e.exerciseId === id))
@@ -50,28 +61,38 @@ export function WorkoutLogger({ data, setData, clock, onBack, onFinish, toast, c
   const changeNotes = (note: string) => {
     setNotesText(note); setError('')
     const before = setCounts(initialParsed.current)
-    initialParsed.current = parseWorkoutNote(note, routine.exercises)
+    initialParsed.current = read(note)
     // Start rest the moment a set is written (new or re-entered).
     const logged = newlyLoggedExerciseIds(setCounts(initialParsed.current), before)
     const newest = [...initialParsed.current.exercises].reverse().find(item => logged.includes(item.exercise.id))
     if (newest) clock.start(key, newest.exercise.id, newest.exercise.name, restFor(newest.exercise.id))
-    const next = hydrateRows({ ...draft, rows: undefined, note }, routine)
+    const next = rowsFrom(initialParsed.current, allExercises)
     rowsRef.current = next; setRows(next)
     const noteOrder = initialParsed.current.exercises.map(item => item.exercise.id)
     setData(current => ({ ...current, draft: { ...current.draft!, entryMode: 'notes', note, rows: next, order: [...new Set([...noteOrder, ...current.draft!.order])], updatedAt: new Date().toISOString() } }))
   }
   const switchEntry = (mode: 'notes' | 'sets') => {
     if (mode === entryMode) return
-    if (entryMode === 'notes' && parseWorkoutNote(notesText, routine.exercises).issues.length) { setError('Fix the incomplete sets in your notes before switching to set entry.'); return }
-    const note = mode === 'notes' ? toNote(rowsRef.current) : notesText
-    setNotesText(note); initialParsed.current = parseWorkoutNote(note, routine.exercises)
+    if (entryMode === 'notes' && read(notesText).issues.length) { setError('Fix the incomplete sets in your notes before switching to set entry.'); return }
+    const note = mode === 'sets' ? notesText : stored && savedRows.current === rowsRef.current ? stored.rawNote : toNote(rowsRef.current)
+    setNotesText(note); initialParsed.current = read(note)
     setEntryMode(mode)
     setData(current => ({ ...current, draft: { ...current.draft!, entryMode: mode, note, rows: rowsRef.current, updatedAt: new Date().toISOString() } }))
   }
 
   // Commit draft fields and completed sets together. Field editing never starts rest.
   const commit = (next: Record<string, WorkoutRow[]>, extra: Partial<Draft> = {}) => {
+    const onlyDetails = stored && (entryMode === 'notes' ? notesText === stored.rawNote : savedRows.current === next)
     rowsRef.current = next; setRows(next); setError('')
+    if (onlyDetails) {
+      const variation = extra.variationId ? routine.variations.find(v => v.id === extra.variationId) : undefined
+      const place = (id: string) => { const at = extra.order?.indexOf(id) ?? 0; return at < 0 ? Infinity : at }
+      const sorted = extra.order ? [...stored.exercises].sort((a, b) => place(a.exerciseId) === place(b.exerciseId) ? 0 : place(a.exerciseId) - place(b.exerciseId)).map((entry, index) => ({ ...entry, position: index + 1 })) : stored.exercises
+      const details: Session = { ...stored, date: extra.date ?? draft.date, savedAt: new Date().toISOString(), exercises: sorted, actualExerciseOrder: extra.order ? sorted.map(entry => entry.exerciseId) : stored.actualExerciseOrder, ...(variation ? { variationId: variation.id, variationName: variation.name, orderKind: 'variation' as const } : {}) }
+      savedRows.current = next
+      setData(current => ({ ...current, draft: { ...current.draft!, ...extra, rows: next, updatedAt: new Date().toISOString() }, sessions: current.sessions.map(s => s.id === stored.id ? details : s) }))
+      return
+    }
     const ordered = extra.order ? [...exercises].sort((a, b) => extra.order!.indexOf(a.id) - extra.order!.indexOf(b.id)) : exercises
     const entries = ordered.flatMap(exercise => {
       const sets = (next[exercise.id] ?? []).filter(row => row.completed && validRow(row)).map(row => ({ id: row.id, weight: Number(row.weight), reps: Number(row.reps), bodyweight: exercise.bodyweight, effort: row.effort }))
@@ -79,10 +100,12 @@ export function WorkoutLogger({ data, setData, clock, onBack, onFinish, toast, c
     }).map((entry, index) => ({ ...entry, position: index + 1 }))
     const note = entryMode === 'notes' ? notesText : [initialParsed.current.sessionComment, ...entries.map(entry => `${entry.exerciseName}\n${entry.sets.map(set => writeSet(set.weight, set.reps, set.bodyweight)).join(' ')}${entry.comment ? `\n${entry.comment}` : ''}`)].filter(Boolean).join('\n\n')
     const variation = routine.variations.find(v => v.id === (extra.variationId ?? draft.variationId))
-    const session: Session = { durationSeconds: data.sessions.find(s => s.id === sessionId.current)?.durationSeconds, id: sessionId.current, date: extra.date ?? draft.date, savedAt: new Date().toISOString(), routineId: routine.id, routineName: routine.name, variationId: variation?.id, variationName: variation?.name, orderKind: variation ? 'variation' : 'one-off', actualExerciseOrder: entries.map(e => e.exerciseId), exercises: entries, comment: initialParsed.current.sessionComment, rawNote: note }
+    const session: Session = { durationSeconds: stored?.durationSeconds, id: sessionId.current, date: extra.date ?? draft.date, savedAt: new Date().toISOString(), routineId: routine.id, routineName: routine.name, variationId: variation?.id, variationName: variation?.name, orderKind: variation ? 'variation' : 'one-off', actualExerciseOrder: entries.map(e => e.exerciseId), exercises: entries, comment: initialParsed.current.sessionComment, rawNote: note }
     // Notes with unread lines stay in the draft; saving them would drop those sets from the stored workout.
     const unread = entryMode === 'notes' && initialParsed.current.issues.length > 0
-    setData(current => ({ ...current, draft: { ...current.draft!, ...extra, rows: next, note, editingSessionId: sessionId.current, updatedAt: new Date().toISOString() }, sessions: unread ? current.sessions : entries.length ? [...current.sessions.filter(s => s.id !== sessionId.current), session] : current.sessions.filter(s => s.id !== sessionId.current) }))
+    if (!unread) savedRows.current = next
+    const removed = !unread && !entries.length && data.sessions.some(s => s.id === sessionId.current)
+    setData(current => ({ ...current, ...(removed ? { deleted: recordDeletions(current, [sessionId.current]) } : {}), draft: { ...current.draft!, ...extra, rows: next, note, editingSessionId: sessionId.current, updatedAt: new Date().toISOString() }, sessions: unread ? current.sessions : entries.length ? [...current.sessions.filter(s => s.id !== sessionId.current), session] : current.sessions.filter(s => s.id !== sessionId.current) }))
   }
   const updateRow = (id: string, rowId: string, patch: Partial<WorkoutRow>) => commit({ ...rowsRef.current, [id]: rowsRef.current[id].map(row => row.id === rowId ? { ...row, ...patch } : row) })
   const completeRow = (exerciseId: string, row: WorkoutRow) => {
@@ -92,14 +115,16 @@ export function WorkoutLogger({ data, setData, clock, onBack, onFinish, toast, c
   }
   const finish = (saveOrder = false) => {
     if (!completed) return
-    if (entryMode === 'notes' && parseWorkoutNote(notesText, routine.exercises).issues.length) { setError('Fix the incomplete sets in your notes before finishing. Your draft is saved.'); return }
-    if (Object.values(rowsRef.current).flat().some(row => row.completed && !validRow(row))) { setError('Fix the highlighted set values before finishing.'); return }
+    if (entryMode === 'notes' && read(notesText).issues.length) { setError('Fix the incomplete sets in your notes before finishing. Your draft is saved.'); return }
+    // Closing an old session without changing its sets keeps the order it was saved with.
+    const keepOrder = Boolean(draft.isHistorical && stored && (entryMode === 'notes' ? notesText === stored.rawNote : savedRows.current === rowsRef.current))
+    if (!keepOrder && Object.values(rowsRef.current).flat().some(row => row.completed && !validRow(row))) { setError('Fix the highlighted set values before finishing.'); return }
     commit(rowsRef.current)
     const ids = exercises.filter(e => rows[e.id]?.some(row => row.completed)).map(e => e.id)
     const exact = routine.variations.find(v => !v.archived && v.exerciseIds.filter(id => ids.includes(id)).join('|') === ids.join('|'))
-    if (!exact && !saveOrder) { setNeedsOrder(true); return }
+    if (!keepOrder && !exact && !saveOrder) { setNeedsOrder(true); return }
     const variation = exact ?? (orderName.trim() ? { id: uid(), name: orderName.trim(), exerciseIds: ids } : undefined)
-    setData(current => ({ ...current, routines: !exact && variation ? current.routines.map(r => r.id === routine.id ? { ...r, variations: [...r.variations, variation] } : r) : current.routines, sessions: current.sessions.map(s => s.id === sessionId.current ? { ...s, variationId: variation?.id, variationName: variation?.name, orderKind: variation ? 'variation' : 'one-off' } : s), draft: undefined, drafts: current.drafts?.filter(d => workoutKey(d) !== key) }))
+    setData(current => ({ ...current, routines: !keepOrder && !exact && variation ? current.routines.map(r => r.id === routine.id ? { ...r, variations: [...r.variations, variation] } : r) : current.routines, sessions: keepOrder ? current.sessions : current.sessions.map(s => s.id === sessionId.current ? { ...s, variationId: variation?.id, variationName: variation?.name, orderKind: variation ? 'variation' : 'one-off' } : s), draft: undefined, drafts: current.drafts?.filter(d => workoutKey(d) !== key) }))
     if (clock.timer?.workoutKey === key) clock.cancel()
     toast('Workout finished. Every set saved.'); onFinish()
   }
@@ -111,7 +136,7 @@ export function WorkoutLogger({ data, setData, clock, onBack, onFinish, toast, c
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="entry-switch segmented" aria-label="Workout entry"><button className={entryMode === 'notes' ? 'active' : ''} aria-pressed={entryMode === 'notes'} onClick={() => switchEntry('notes')}>Notes</button><button className={entryMode === 'sets' ? 'active' : ''} aria-pressed={entryMode === 'sets'} onClick={() => switchEntry('sets')}>Set entry</button></div>
     <section className="manual-rest panel" aria-label="Rest timer controls"><div><ClockCountdown size={21} /><strong>Rest timer</strong></div><label><span className="sr-only">Rest exercise</span><select aria-label="Rest exercise" value={restExerciseId} onChange={event => setRestExerciseId(event.target.value)}>{exercises.map(exercise => <option key={exercise.id} value={exercise.id}>{exercise.name}</option>)}</select></label><select aria-label="Rest duration" value={restFor(restExerciseId)} onChange={event => setData(current => ({ ...current, restSeconds: { ...current.restSeconds, [restExerciseId]: Number(event.target.value) } }))}>{[...new Set([30, 60, 90, 120, 150, 180, 240, 300, restFor(restExerciseId)])].sort((a, b) => a - b).map(duration => <option key={duration} value={duration}>{formatClock(duration)}</option>)}</select><button className="primary-button" disabled={!restExerciseId} onClick={() => clock.start(key, restExerciseId, exercises.find(e => e.id === restExerciseId)?.name ?? routine.name, restFor(restExerciseId))}><Play weight="fill" />{clock.timer?.workoutKey === key ? 'Restart rest' : 'Start rest'}</button></section>
-    {entryMode === 'notes' && <section className="workout-notes panel"><label htmlFor="workout-notes">Workout notes</label><p>Write your exercises and sets, like Bench 225x8 225x6. Add notes on the lines below.</p><textarea id="workout-notes" spellCheck={false} value={notesText} onChange={event => changeNotes(event.target.value)} /><footer><span>Draft saved as you type</span><button className="secondary-button" onClick={() => { if (parseWorkoutNote(notesText, routine.exercises).issues.length) { setError('Fix the incomplete sets before saving. Your draft is saved.'); return } commit(rowsRef.current); toast('Notes saved.') }}>Save notes</button></footer><GeminiWorkoutEntry exercises={exercises} onApply={changeNotes} /></section>}
+    {entryMode === 'notes' && <section className="workout-notes panel"><label htmlFor="workout-notes">Workout notes</label><p>Write your exercises and sets, like Bench 225x8 225x6. Add notes on the lines below.</p><textarea id="workout-notes" spellCheck={false} value={notesText} onChange={event => changeNotes(event.target.value)} />{initialParsed.current.issues.map((issue, index) => <p className="form-error note-issue" key={`${issue.line}-${index}`}><strong>Line {issue.line}: {issue.text}</strong><br />{issue.message}</p>)}<footer><span>Draft saved as you type</span><button className="secondary-button" onClick={() => { if (read(notesText).issues.length) { setError('Fix the incomplete sets before saving. Your draft is saved.'); return } commit(rowsRef.current); toast('Notes saved.') }}>Save notes</button></footer><GeminiWorkoutEntry exercises={exercises} onApply={changeNotes} /></section>}
     {entryMode === 'sets' && <div className="training-layout"><div className="exercise-stack">{exercises.map(exercise => {
       const list = rows[exercise.id] ?? [blank(exercise.bodyweight ? '0' : '')]
       const prior = previous(exercise.id)

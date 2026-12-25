@@ -115,8 +115,11 @@ describe('notes entry', () => {
     const before = JSON.parse(JSON.stringify(seed.sessions))
     render(<Harness seed={seed} />)
     fireEvent.change(screen.getByLabelText('Workout date'), { target: { value: '2026-10-29' } })
-    expect(latest.sessions).toEqual(before)
-    expect(latest.draft?.date).toBe('2026-10-29')
+    expect(latest.sessions).toEqual([{ ...before[0], date: '2026-10-29', savedAt: expect.any(String) }])
+    fireEvent.change(screen.getByLabelText('Workout notes'), { target: { value: 'Bench 5x13' } })
+    fireEvent.change(screen.getByLabelText('Workout date'), { target: { value: '2026-10-28' } })
+    expect(latest.sessions[0].exercises).toEqual(before[0].exercises)
+    fireEvent.change(screen.getByLabelText('Workout date'), { target: { value: '2026-10-29' } })
     fireEvent.change(screen.getByLabelText('Workout notes'), { target: { value: 'Bench 5 lb x 12' } })
     fireEvent.click(screen.getByRole('button', { name: 'Finish workout' }))
     expect(latest.sessions).toHaveLength(1)
@@ -133,5 +136,63 @@ describe('notes entry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Finish workout' }))
     expect(latest.sessions[0].exercises[0].sets.map(set => [set.weight, set.reps])).toEqual([[5, 12]])
     expect(latest.draft).toBeUndefined()
+  })
+  it('shows each unread line with what to do about it', () => {
+    render(<Harness />)
+    fireEvent.change(screen.getByLabelText('Workout notes'), { target: { value: 'Bench 135x8\nBench 60kg x 5' } })
+    expect(screen.getByText('Line 2: Bench 60kg x 5').parentElement?.textContent).toContain('132.3 lb')
+  })
+})
+
+describe('editing an old session', () => {
+  const setup = (note = 'Bench\n135x8\n\nFly\n20x12') => {
+    const seed = initial()
+    seed.routines[0].exercises.push({ id: 'fly', name: 'Fly', aliases: [], bodyweight: false })
+    seed.sessions = [{ id: 'saved', durationSeconds: 3600, date: '2026-10-30', savedAt: '2026-10-30T12:00:00Z', routineId: 'push', routineName: 'Push Day', orderKind: 'one-off', actualExerciseOrder: ['bench', 'fly'], exercises: [{ exerciseId: 'bench', exerciseName: 'Bench', position: 1, sets: [{ id: 'a', weight: 135, reps: 8, bodyweight: false, effort: 'Failure' }] }, { exerciseId: 'fly', exerciseName: 'Fly', position: 2, sets: [{ id: 'b', weight: 20, reps: 12, bodyweight: false }] }], rawNote: note }]
+    seed.draft = { ...seed.draft!, isHistorical: true, note, order: ['bench', 'fly'], editingSessionId: 'saved' }
+    return seed
+  }
+  const changes: [string, (fly: { name: string; archived?: boolean }) => void][] = [['renamed', fly => { fly.name = 'Side Raise' }], ['archived', fly => { fly.archived = true }], ['unchanged', () => {}]]
+
+  it.each(changes)('changes only the date when an exercise is %s, in both entry modes', (_name, change) => {
+    for (const mode of ['notes', 'sets']) {
+      const seed = setup(); change(seed.routines[0].exercises[1])
+      const before = JSON.parse(JSON.stringify(seed.sessions[0]))
+      const view = render(<Harness seed={seed} />)
+      if (mode === 'sets') fireEvent.click(screen.getByRole('button', { name: 'Set entry' }))
+      fireEvent.change(screen.getByLabelText('Workout date'), { target: { value: '2026-10-29' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Finish workout' }))
+      expect(latest.sessions).toEqual([{ ...before, date: '2026-10-29', savedAt: expect.any(String) }])
+      expect(latest.draft).toBeUndefined()
+      view.unmount()
+    }
+  })
+
+  it.each(changes)('keeps every exercise when the notes are edited and one is %s', (_name, change) => {
+    const seed = setup(); change(seed.routines[0].exercises[1])
+    render(<Harness seed={seed} />)
+    fireEvent.change(screen.getByLabelText('Workout notes'), { target: { value: 'Bench\n135x9\n\nFly\n20x12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save notes' }))
+    expect(latest.sessions[0].exercises.map(entry => [entry.exerciseId, entry.exerciseName, entry.sets.map(set => [set.weight, set.reps])])).toEqual([['bench', 'Bench', [[135, 9]]], ['fly', 'Fly', [[20, 12]]]])
+    expect(latest.sessions[0].durationSeconds).toBe(3600)
+  })
+
+  it('saves notes edited just before switching to set entry', () => {
+    const view = render(<Harness seed={setup()} />)
+    fireEvent.change(screen.getByLabelText('Workout notes'), { target: { value: 'Bench\n135x9\n\nFly\n20x12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set entry' }))
+    const reopened = latest
+    view.unmount(); render(<Harness seed={reopened} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Finish workout' }))
+    expect(latest.sessions[0].exercises[0].sets[0].reps).toBe(9)
+  })
+
+  it('records a deletion when every set is undone', () => {
+    render(<Harness seed={setup()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Set entry' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo Bench set 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo Fly set 1' }))
+    expect(latest.sessions).toEqual([])
+    expect(Object.keys(latest.deleted ?? {})).toEqual(['saved'])
   })
 })
