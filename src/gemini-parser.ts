@@ -11,8 +11,8 @@ import {
   unnamedVariant,
   weightIsInNote,
   withDigits,
-} from './note-numbers'
-import { NOTE_NUMBERS, writeSet } from './parser'
+} from './note-numbers.js'
+import { NOTE_NUMBERS, writeSet } from './parser.js'
 import type { Exercise } from './types'
 
 export type ExtractedSet = { weight: number; reps: number }
