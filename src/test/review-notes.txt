@@ -1,0 +1,53 @@
+# workout | note | what was done (Lift~words used, then sets) | a plausible wrong answer. From a second outside review.
+push | incline press 75 for 9, 8 and 6 | Incline Chest Press~incline press 75x9 75x8 75x6 | Incline Chest Press~incline press 75x9 75x8 75x8
+push | hit 80 for 7 on incline then backed off to 65 for 12 | Incline Chest Press~incline 80x7 65x12 | Incline Chest Press~incline 80x7 80x12
+push | ohp warmup 45x10, working sets 95x8 95x7 95x6 | Shoulder Press~ohp 45x10 95x8 95x7 95x6 | Shoulder Press~ohp 45x10 95x8 95x7
+push | shoulder press 100 for 9, second set 7 | Shoulder Press~shoulder press 100x9 100x7 | Shoulder Press~shoulder press 100x9 100x2
+push | pec deck 140 lbs 3 sets of 11 | Pec Deck~pec deck 140x11 140x11 140x11 | Pec Deck~pec deck 140x11
+push | pec deck 4x12 @ 120 | Pec Deck~pec deck 120x12 120x12 120x12 120x12 | Pec Deck~pec deck 120x4
+push | lat raises 15s for 20 then 20s for 14 then 25s for 8 | Lateral Raise~lat raises 15x20 20x14 25x8 | Lateral Raise~lat raises 20x15 20x14 25x8
+push | pushdowns 55 for 12, went up to 60 for 10, then 65 for 6 with bad form | Tricep Pushdown~pushdowns 55x12 60x10 65x6 | Tricep Pushdown~pushdowns 55x12 60x10
+push | overhead extension 40x12, 40x11, and I managed 45 for 8 at the end | Overhead Extension~overhead extension 40x12 40x11 45x8 | Overhead Extension~overhead extension 40x12 40x11 40x8
+push | converging press felt great, 130 for 10, 140 for 8, 150 for 5 pr | Converging Chest Press~converging press 130x10 140x8 150x5 | Incline Chest Press~ 130x10 140x8 150x5
+push | shoulder press 110 for 6. pec deck same reps at 150 | Shoulder Press~shoulder press 110x6 ; Pec Deck~pec deck 150x6 | Shoulder Press~shoulder press 110x6 ; Pec Deck~pec deck 110x6
+push | shoulder press one fifteen for five, one oh five for eight | Shoulder Press~shoulder press 115x5 105x8 | Shoulder Press~shoulder press 115x8 105x5
+push | incline press 70 for 10, drop set down to 50 for 9 more | Incline Chest Press~incline press 70x10 50x9 | Incline Chest Press~incline press 70x19
+push | 3 sets pec deck, 130 for 12, 11, 9 | Pec Deck~pec deck 130x12 130x11 130x9 | Pec Deck~pec deck 130x12 130x12 130x12
+push | lateral raise 20 lb dumbbells, 4 sets of 15 | Lateral Raise~lateral raise 20x15 20x15 20x15 20x15 | Lateral Raise~lateral raise 20x4 20x4 20x4 20x4
+push | pushdown 50 for 15 at 6:45am, 55 for 12 | Tricep Pushdown~pushdown 50x15 55x12 | Tricep Pushdown~pushdown 50x15 55x6
+push | pec deck 125 for 13 reps and then another set with 9 reps | Pec Deck~pec deck 125x13 125x9 | Pec Deck~pec deck 125x13 125x13
+push | shoulder press 105 for 9, got spotted on the last 2. then 95 for 10 | Shoulder Press~shoulder press 105x9 95x10 | Shoulder Press~shoulder press 105x9 95x2
+push | bodyweight 178 this morning. pec deck 130 for 12 | Pec Deck~pec deck 130x12 | Pec Deck~pec deck 178x12
+push | incline press: set 1 75x8, set 2 75x7, set 3 70x8 | Incline Chest Press~incline press 75x8 75x7 70x8 | Incline Chest Press~incline press 75x8 75x7 75x8
+push | overhead ext 45lb x12, x10, x9 | Overhead Extension~overhead ext 45x12 45x10 45x9 | Overhead Extension~overhead ext 45x12 45x10
+push | shoulder press 100 for 8 and pec deck 130 for 11, two sets each | Shoulder Press~shoulder press 100x8 100x8 ; Pec Deck~pec deck 130x11 130x11 | Shoulder Press~shoulder press 100x8 100x8 ; Pec Deck~pec deck 130x11
+push | started at 95 on shoulder press for 10, jumped to 115 but only got 4 | Shoulder Press~shoulder press 95x10 115x4 | Shoulder Press~shoulder press 95x4 115x10
+push | incline press 75 for 8. shoulder a bit sore so i dropped to 60 for 12 | Incline Chest Press~incline press 75x8 60x12 | Incline Chest Press~incline press 75x8 ; Shoulder Press~shoulder 60x12
+pull | pull ups 12, 9, 7 strict | Pull Up~pull ups 0x12 0x9 0x7 | Pull Up~pull ups 12x9 0x7
+pull | 4 sets of pull ups: 10, 9, 8, 6 | Pull Up~pull ups 0x10 0x9 0x8 0x6 | Pull Up~pull ups 0x10 0x9 0x8
+pull | pull ups with a 35 plate... jk 35 lb dumbbell for 5, then just me for 11 | Pull Up~pull ups 35x5 0x11 | Pull Up~pull ups 35x5 35x11
+pull | pull ups +25 for 7 then +25 for 5 | Pull Up~pull ups 25x7 25x5 | Pull Up~pull ups 0x7 0x5
+pull | seated row 160 for 9, 160 for 8, 140 for 12 | Seated Row~seated row 160x9 160x8 140x12 | Seated Row~seated row 160x9 160x8 160x12
+pull | cable rows 150 x 10 three times | Seated Row~cable rows 150x10 150x10 150x10 | Seated Row~cable rows 150x10
+pull | db rows 85s, 9 reps left 8 reps right | ask | Dumbbell Row~db rows 85x9 85x8
+pull | lat pulldown 150 for 10, 9, then 130 for 13 | Lat Pulldown~lat pulldown 150x10 150x9 130x13 | Lat Pulldown~lat pulldown 150x10 130x9 130x13
+pull | rows 120x10 | ask | Seated Row~rows 120x10
+pull | wide grip row 110 for 12 superset with rear delts 80 for 15, did that 3 times | Wide Row~wide grip row 110x12 110x12 110x12 ; Rear Delt~rear delts 80x15 80x15 80x15 | Wide Row~wide grip row 110x12 ; Rear Delt~rear delts 80x15
+pull | rear delt fly 70 for 18, felt light so 85 for 13 | Rear Delt~rear delt fly 70x18 85x13 | Rear Delt~rear delt fly 70x18 70x13
+pull | bar curl 60 for 12, 70 for 8. bayesian 25 for 10 each arm | Straight Bar Curl~bar curl 60x12 70x8 ; Bayesian Curl~bayesian 25x10 | Straight Bar Curl~bar curl 60x12 70x8 25x10
+pull | pulldown 55 kilos for 12, 60 kilos for 9 | Lat Pulldown~pulldown 121.3x12 132.3x9 | Lat Pulldown~pulldown 55x12 60x9
+pull | lat pulldown 140 for 11, buddy did 180 for 10 | Lat Pulldown~lat pulldown 140x11 | Lat Pulldown~lat pulldown 140x11 180x10
+pull | t bar row 90 for 10 | ask | Seated Row~t bar row 90x10
+pull | straight arm pulldown 50 for 15 | ask | Lat Pulldown~straight arm pulldown 50x15
+legs | leg press 280 for 10, 300 for 8, 320 for 5 | Leg Press~leg press 280x10 300x8 320x5 | Leg Press~leg press 280x10 300x5 320x8
+legs | rdl 205 for 6 x 3 sets | Romanian Deadlift~rdl 205x6 205x6 205x6 | Romanian Deadlift~rdl 205x3 205x3 205x3
+legs | leg press 290 for 9, supposed to be 10 but legs were dead | Leg Press~leg press 290x9 | Leg Press~leg press 290x10
+legs | deadlift 275 for 5 | ask | Romanian Deadlift~deadlift 275x5
+legs | hack squat 180 for 8 | ask | Leg Press~hack squat 180x8
+legs | calves 170 for 15, 15, 12 | Calf Raise~calves 170x15 170x15 170x12 | Calf Raise~calves 170x15 170x12
+legs | leg extension 150 for 12 and leg curl 110 for 10 | Leg Extension~leg extension 150x12 ; Seated Leg Curl~leg curl 110x10 | Leg Extension~leg extension 150x10 ; Seated Leg Curl~leg curl 110x12
+legs | crunches 85 for 15, 90 for 12. hanging leg raises 14 and 11 | Crunch~crunches 85x15 90x12 ; Hanging Leg Raise~hanging leg raises 0x14 0x11 | Crunch~crunches 85x15 90x12 ; Hanging Leg Raise~hanging leg raises 0x14
+legs | single leg press 120 for 10 per side | ask | Leg Press~leg press 120x10
+legs | leg press 270 for 12 with 2 min rest, 290 for 10, 3 min rest, 310 for 7 | Leg Press~leg press 270x12 290x10 310x7 | Leg Press~leg press 270x12 290x10 310x3
+legs | rdls: 185 8/8/7 | Romanian Deadlift~rdls 185x8 185x8 185x7 | Romanian Deadlift~rdls 185x8 185x7
+legs | ham curl 100 for 12, 110 for 10, i think 9 on the last at 110 | Seated Leg Curl~ham curl 100x12 110x10 110x9 | Seated Leg Curl~ham curl 100x12 110x10 100x9

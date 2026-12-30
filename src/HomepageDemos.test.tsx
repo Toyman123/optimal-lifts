@@ -12,25 +12,36 @@ vi.mock('framer-motion', async importOriginal => ({
 function LoopHarness() {
   const { ref, running } = useDemoActivity()
   const step = useDemoLoop(5, 1000, running)
-  return <div ref={ref}><output aria-label="Demo step">{step}</output></div>
+  return (
+    <div ref={ref}>
+      <output aria-label="Demo step">{step}</output>
+    </div>
+  )
 }
 
 beforeEach(() => {
   vi.useFakeTimers()
-  environment.inView = true; environment.reduced = false
+  environment.inView = true
+  environment.reduced = false
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
 })
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers() })
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
 
 describe('homepage demo motion', () => {
   it('pauses offscreen and when the page is hidden, then resumes without resetting', () => {
     const view = render(<LoopHarness />)
     act(() => vi.advanceTimersByTime(1000))
     expect(screen.getByLabelText('Demo step').textContent).toBe('1')
-    environment.inView = false; view.rerender(<LoopHarness />)
+    environment.inView = false
+    view.rerender(<LoopHarness />)
     act(() => vi.advanceTimersByTime(4000))
     expect(screen.getByLabelText('Demo step').textContent).toBe('1')
-    environment.inView = true; view.rerender(<LoopHarness />)
+    environment.inView = true
+    view.rerender(<LoopHarness />)
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
     fireEvent(document, new Event('visibilitychange'))
     act(() => vi.advanceTimersByTime(4000))

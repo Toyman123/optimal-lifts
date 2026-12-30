@@ -1,4 +1,4 @@
-/* Homepage in the vintage look. Uses the tokens and fonts from vintage.css; the classic homepage is untouched. */
+/* Homepage in the vintage look. Uses the tokens and fonts from vintage.css. */
 .landing-premium{--gut:clamp(20px,4vw,56px);--hp-ink:var(--ink);--hp-blue:var(--ink);--hp-line:var(--line);--hp-muted:var(--muted);background:none;color:var(--ink);font:400 1rem/1.5 var(--sans)}
 .landing-premium :is(h1,h2,h3){font-family:var(--serif);font-weight:400;text-wrap:balance}
 .landing-premium .skip-link{background:var(--ink);color:var(--bg)}
@@ -79,7 +79,7 @@
 .landing-premium .demo-note-line{height:48px;padding:0;color:#1d3f8f;font:400 1.6rem/48px var(--hand);white-space:nowrap}
 .landing-premium .demo-save-state{margin-top:auto;padding-top:12px;border-color:#cdb98f}.landing-premium .demo-save-state>span{color:#5f4734;font-size:1rem}
 .landing-premium .timer-demo{background:#2b1a10;color:#f7eeda}
-:root:not(:has(.landing-classic)) .landing-premium .timer-demo{box-shadow:0 0 0 1px light-dark(transparent,#4d3a2e),var(--lift)}
+.landing-premium .timer-demo{box-shadow:0 0 0 1px light-dark(transparent,#4d3a2e),var(--lift)}
 .landing-premium .timer-demo :is(.demo-mini-heading,.demo-example){color:#dccba8}
 .landing-premium .demo-timer-ring{width:196px;height:196px;margin:auto}.landing-premium .demo-timer-ring::before{display:none}
 .landing-premium .demo-timer-ring circle{stroke-width:3}.landing-premium .timer-ring-track{stroke:#6d5540}.landing-premium .timer-ring-fill{stroke:#f4bd4f}
@@ -126,3 +126,6 @@
   .landing-premium .site-cta{min-height:0;padding:270px 14px 32px;background:linear-gradient(transparent 85vw,#a08d78 112vw),#a08d78 url("./assets/gym-lm4.webp") 40% 0/130% auto no-repeat}.landing-premium .site-cta>div{padding:28px 24px}
   .landing-premium .site-footer{padding:22px 20px 30px;gap:8px 20px}
 }
+.landing-premium .reading-from{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #a9bfc9;color:#1d3f8f;font:400 1.8rem/1.2 var(--hand)}
+.landing-premium .reading-ask{display:flex;gap:8px;margin:14px 0 0;color:#7a2c0c;font-size:1rem;line-height:1.4}.landing-premium .reading-ask svg{flex:none}
+.landing-premium .demo-result{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:3px;background:#2b1a10;color:#f8f0da;font-weight:500}

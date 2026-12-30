@@ -6,7 +6,13 @@ import { consumeQuota } from '../api/_quota'
 
 const exercises = [{ id: 'press', name: 'Incline DB Press', aliases: [], bodyweight: false }]
 const extracted = { exercises: [{ name: 'Incline DB Press', sets: [{ weight: 70, reps: 7 }] }], issues: [] }
-const session = (comment: string): CoachSession => ({ date: '2026-01-01', routine: 'Push', orderKind: 'unknown', exercises: [], comment })
+const session = (comment: string): CoachSession => ({
+  date: '2026-01-01',
+  routine: 'Push',
+  orderKind: 'unknown',
+  exercises: [],
+  comment,
+})
 let user = 0
 
 /** Fakes sign-in, the quota function and Gemini, and records which were called. */
@@ -15,10 +21,17 @@ function mockServices(quota: () => Response | Promise<Response>) {
   const fetchMock = vi.fn(async (input: string, _init?: RequestInit) => {
     if (input.endsWith('/auth/v1/user')) return new Response(JSON.stringify({ id }))
     if (input.endsWith('/rpc/consume_api_quota')) return quota()
-    return new Response(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(extracted) }] } }] }))
+    return new Response(
+      JSON.stringify({
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(extracted) }] } }],
+      }),
+    )
   })
   vi.stubGlobal('fetch', fetchMock)
-  return { fetchMock, geminiCalls: () => fetchMock.mock.calls.filter(([url]) => url.includes('generativelanguage')).length }
+  return {
+    fetchMock,
+    geminiCalls: () => fetchMock.mock.calls.filter(([url]) => url.includes('generativelanguage')).length,
+  }
 }
 async function call(handler: typeof coach, body: unknown) {
   const response = { status: vi.fn(), json: vi.fn() }
@@ -32,7 +45,11 @@ beforeEach(() => {
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'pk')
   vi.stubEnv('GEMINI_API_KEY', 'test-key')
 })
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
 
 describe.each([
   ['coach', coach, { question: 'How am I doing?', sessions: [] }],
@@ -56,7 +73,12 @@ describe.each([
   it.each([
     ['the minute limit', () => new Response('"minute"'), 429, 'RATE_LIMITED'],
     ['the daily limit', () => new Response('"day"'), 429, 'DAILY_LIMIT'],
-    ['a 404 for another reason', () => new Response(JSON.stringify({ code: '42883' }), { status: 404 }), 503, 'LIMIT_UNAVAILABLE'],
+    [
+      'a 404 for another reason',
+      () => new Response(JSON.stringify({ code: '42883' }), { status: 404 }),
+      503,
+      'LIMIT_UNAVAILABLE',
+    ],
     ['a 404 that is not JSON', () => new Response('<h1>Not found</h1>', { status: 404 }), 503, 'LIMIT_UNAVAILABLE'],
     ['a database error', () => new Response('{}', { status: 500 }), 503, 'LIMIT_UNAVAILABLE'],
     ['a network failure', () => Promise.reject(new Error('offline')), 503, 'LIMIT_UNAVAILABLE'],
@@ -75,23 +97,32 @@ it('reports missing configuration instead of allowing the request', async () => 
 
 it('counts days in UTC, because a caller can choose the session time zone', () => {
   const sql = readFileSync('supabase/migrations/002_api_usage_limits.sql', 'utf8').replace(/--.*$/gm, '')
-  expect(sql).not.toMatch(/\b(current_date|current_time|localtime|localtimestamp|date_trunc)\b|current_timestamp|now\(\)::/i)
+  expect(sql).not.toMatch(
+    /\b(current_date|current_time|localtime|localtimestamp|date_trunc)\b|current_timestamp|now\(\)::/i,
+  )
   expect(sql.match(/\(now\(\) at time zone 'utc'\)::date/g)).toHaveLength(2)
 })
 
 describe('Gemini input size', () => {
-  const sentPrompt = (fetchMock: ReturnType<typeof mockServices>['fetchMock']) => JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).contents[0].parts[0].text as string
+  const sentPrompt = (fetchMock: ReturnType<typeof mockServices>['fetchMock']) =>
+    JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).contents[0].parts[0].text as string
 
   it('sends a full 30-session history unchanged', async () => {
     const { fetchMock } = mockServices(() => new Response('"ok"'))
     const sets = Array.from({ length: 4 }, () => ({ weight: 100, reps: 10, bodyweight: false }))
-    const sessions = Array.from({ length: 30 }, () => ({ ...session('felt strong'), exercises: Array.from({ length: 10 }, (_, position) => ({ name: 'Incline Dumbbell Press', position, sets })) }))
+    const sessions = Array.from({ length: 30 }, () => ({
+      ...session('felt strong'),
+      exercises: Array.from({ length: 10 }, (_, position) => ({ name: 'Incline Dumbbell Press', position, sets })),
+    }))
     await generateCoachReply({ question: 'Progress?', sessions }, 'test-key')
     expect(sentPrompt(fetchMock)).toContain(JSON.stringify(sessions))
   })
   it('drops the oldest sessions once the history is too large', async () => {
     const { fetchMock } = mockServices(() => new Response('"ok"'))
-    await generateCoachReply({ question: 'Progress?', sessions: [session('newest'), session('x'.repeat(4_000_000)), session('oldest')] }, 'test-key')
+    await generateCoachReply(
+      { question: 'Progress?', sessions: [session('newest'), session('x'.repeat(4_000_000)), session('oldest')] },
+      'test-key',
+    )
     const prompt = sentPrompt(fetchMock)
     expect(prompt.length).toBeLessThan(125_000)
     expect(prompt).toContain('newest')
@@ -103,7 +134,10 @@ describe('Gemini input size', () => {
     ['too many aliases', [{ ...exercises[0], aliases: Array(10_000).fill('press') }]],
   ])('rejects %s before contacting Gemini', async (_name, routine) => {
     const { geminiCalls } = mockServices(() => new Response('"ok"'))
-    await expect(extractWorkout({ note: 'press', exercises: routine }, 'test-key')).rejects.toMatchObject({ status: 400, code: 'ROUTINE_TOO_LARGE' })
+    await expect(extractWorkout({ note: 'press', exercises: routine }, 'test-key')).rejects.toMatchObject({
+      status: 400,
+      code: 'ROUTINE_TOO_LARGE',
+    })
     expect(geminiCalls()).toBe(0)
   })
 })

@@ -21,4 +21,6 @@ If the project URL stops resolving, the free-tier project was paused and then de
 
 The publishable key is designed for browser use. Access to workout data is enforced by authentication and row-level security. Never place a Supabase service-role key in a `VITE_` variable or browser code.
 
-Each user has one private JSON workout document in `public.user_workout_data`. It includes routines, variations, sessions, order snapshots, sets, comments, and the unfinished draft. The app uploads the existing device copy when that user has no cloud record; returning devices choose the newer local or cloud copy. A browser belonging to a different previously signed-in user starts with a clean routine instead of uploading the other user’s local data.
+Each user has one private JSON workout document in `public.user_workout_data`. It includes routines, variations, sessions, order snapshots, sets, comments, and the unfinished draft. When two devices both have changes, `src/merge.ts` combines them against the last copy they shared, so sets logged on either device are kept. Each write names the version it started from, and the database refuses it if another device wrote first; the app then merges and tries again. If a browser was last used by a different account, that person's local data is never uploaded.
+
+Password reset emails open `/app`. Add your site's `/app` address (for example `https://your-site.example/app`) under **Authentication → URL Configuration → Redirect URLs**, or the link opens the homepage instead.

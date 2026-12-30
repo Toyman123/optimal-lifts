@@ -18,11 +18,43 @@ export function createSampleHistory(routines: Routine[], now = new Date()): Sess
     const exercises = order.flatMap((exerciseId, position) => {
       const exercise = routine.exercises.find(item => item.id === exerciseId && !item.archived)
       if (!exercise) return []
-      const original = baseline.find(item => item.routineId === routine.id)?.exercises.find(item => item.exerciseId === exerciseId)?.sets[0]
+      const original = baseline
+        .find(item => item.routineId === routine.id)
+        ?.exercises.find(item => item.exerciseId === exerciseId)?.sets[0]
       const weight = exercise.bodyweight ? 0 : (original?.weight ?? 40) + Math.floor(round / 2) * 5
-      const reps = exercise.bodyweight ? 7 + round : 7 + round % 2
-      return [{ exerciseId, exerciseName: exercise.name, position: position + 1, sets: [0, 1].map(set => ({ id: `${id}-${exerciseId}-${set}`, weight, reps: reps - set, bodyweight: exercise.bodyweight })) }]
+      const reps = exercise.bodyweight ? 7 + round : 7 + (round % 2)
+      return [
+        {
+          exerciseId,
+          exerciseName: exercise.name,
+          position: position + 1,
+          sets: [0, 1].map(set => ({
+            id: `${id}-${exerciseId}-${set}`,
+            weight,
+            reps: reps - set,
+            bodyweight: exercise.bodyweight,
+          })),
+        },
+      ]
     })
-    return { id, date, savedAt: `${date}T18:00:00Z`, routineId: routine.id, routineName: routine.name, variationId: variation?.id, variationName: variation?.name, orderKind: variation ? 'variation' : 'one-off', actualExerciseOrder: exercises.map(item => item.exerciseId), exercises, comment: 'Sample session', rawNote: exercises.map(exercise => `${exercise.exerciseName}\n${exercise.sets.map(set => `${set.bodyweight ? 'bw+' : ''}${set.weight}x${set.reps}`).join(' ')}`).join('\n\n') }
+    return {
+      id,
+      date,
+      savedAt: `${date}T18:00:00Z`,
+      routineId: routine.id,
+      routineName: routine.name,
+      variationId: variation?.id,
+      variationName: variation?.name,
+      orderKind: variation ? 'variation' : 'one-off',
+      actualExerciseOrder: exercises.map(item => item.exerciseId),
+      exercises,
+      comment: 'Sample session',
+      rawNote: exercises
+        .map(
+          exercise =>
+            `${exercise.exerciseName}\n${exercise.sets.map(set => `${set.bodyweight ? 'bw+' : ''}${set.weight}x${set.reps}`).join(' ')}`,
+        )
+        .join('\n\n'),
+    }
   })
 }

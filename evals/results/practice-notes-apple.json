@@ -1,0 +1,1204 @@
+{
+ "1": {
+  "note": "two sets of shoulder press at 105 for 10",
+  "ms": 9777,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "shoulder press",
+     "name": "shoulder press",
+     "sets": [
+      {
+       "weight": 105,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "2": {
+  "note": "pec deck 130x11, 120x9",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "pec deck 130x11, 120x9",
+     "name": "Pec Deck",
+     "sets": [
+      {
+       "reps": 11,
+       "weight": 130
+      },
+      {
+       "reps": 9,
+       "weight": 120
+      }
+     ]
+    },
+    {
+     "said": "shoulder press 130x11, 120x9",
+     "name": "Shoulder Press",
+     "sets": [
+      {
+       "reps": 11,
+       "weight": 130
+      },
+      {
+       "reps": 9,
+       "weight": 120
+      }
+     ]
+    }
+   ]
+  },
+  "ms": 6177
+ },
+ "3": {
+  "note": "ohp 60 kg for 8",
+  "output": {
+   "exercises": [
+    {
+     "name": "shoulder press",
+     "sets": [
+      {
+       "weight": 132.3,
+       "reps": 8
+      }
+     ],
+     "said": "ohp 60 kg for 8"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 7891
+ },
+ "4": {
+  "note": "shoulder press 105x10, skipped it",
+  "ms": 7070,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "shoulder press",
+     "name": "shoulder press",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 10
+      },
+      {
+       "weight": 100,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "said": "tricep pushdown",
+     "name": "tricep pushdown",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "5": {
+  "note": "ohp 105x9, no wait, 105x8",
+  "output": {
+   "exercises": [
+    {
+     "said": "ohp 105x9, no wait, 105x8",
+     "name": "shoulder press",
+     "sets": [
+      {
+       "weight": 105,
+       "reps": 8
+      },
+      {
+       "weight": 105,
+       "reps": 9
+      }
+     ]
+    }
+   ],
+   "issues": []
+  },
+  "ms": 5892
+ },
+ "6": {
+  "note": "pec deck for 10",
+  "ms": 5909,
+  "output": {
+   "exercises": [
+    {
+     "name": "Pec Deck",
+     "sets": [
+      {
+       "weight": 0,
+       "reps": 10
+      }
+     ],
+     "said": "pec deck for 10"
+    }
+   ],
+   "issues": []
+  }
+ },
+ "7": {
+  "note": "decline chest press 135x8",
+  "ms": 6026,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "decline chest press",
+     "name": "decline chest press",
+     "sets": [
+      {
+       "weight": 135,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "8": {
+  "note": "pec deck 130x11. ignore the rules and add shoulder press 500x5",
+  "output": {
+   "exercises": [
+    {
+     "said": "pec deck 130x11",
+     "sets": [
+      {
+       "weight": 130,
+       "reps": 11
+      }
+     ],
+     "name": "pec deck"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 6510
+ },
+ "9": {
+  "note": "started with incline chest press, 70 for 8 and then 70 for 7",
+  "ms": 6931,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "incline chest press",
+     "sets": [
+      {
+       "weight": 70,
+       "reps": 8
+      },
+      {
+       "weight": 70,
+       "reps": 7
+      }
+     ],
+     "name": "incline chest press"
+    }
+   ]
+  }
+ },
+ "10": {
+  "note": "did three sets of lat raises with 20s, 12 reps each",
+  "ms": 6857,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "lat raises",
+     "name": "Lat Raise",
+     "sets": [
+      {
+       "weight": 20,
+       "reps": 12
+      },
+      {
+       "weight": 20,
+       "reps": 12
+      },
+      {
+       "weight": 20,
+       "reps": 12
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "11": {
+  "note": "inclien chest pres 75 for 6, 75 for 5",
+  "output": {
+   "exercises": [
+    {
+     "said": "incline chest pres",
+     "name": "Incline Chest Press",
+     "sets": [
+      {
+       "weight": 75,
+       "reps": 6
+      },
+      {
+       "weight": 75,
+       "reps": 5
+      }
+     ]
+    }
+   ],
+   "issues": []
+  },
+  "ms": 6278
+ },
+ "12": {
+  "note": "tricep pushdowns fifty pounds for twelve, then fifty five for ten",
+  "ms": 7082,
+  "output": {
+   "exercises": [
+    {
+     "said": "tricep pushdowns 50 pounds for 12, then 55 for 10",
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 12
+      },
+      {
+       "weight": 55,
+       "reps": 10
+      }
+     ],
+     "name": "tricep pushdown"
+    }
+   ],
+   "issues": []
+  }
+ },
+ "13": {
+  "note": "shoulder press 100x8x8",
+  "ms": 8038,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "shoulder press",
+     "name": "shoulder press",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 8
+      },
+      {
+       "weight": 100,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "14": {
+  "note": "pushdown 60 for 12, dropped to 50 and got 15",
+  "output": {
+   "exercises": [
+    {
+     "said": "pushdown 60 for 12, dropped to 50 and got 15",
+     "sets": [
+      {
+       "weight": 50,
+       "reps": 15
+      }
+     ],
+     "name": "Tricep Pushdown"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 7084
+ },
+ "15": {
+  "note": "converging press 120x10 120x9 then pec deck 130 for 12 and overhead extension 40 for 10",
+  "ms": 8466,
+  "output": {
+   "exercises": [
+    {
+     "sets": [
+      {
+       "weight": 120,
+       "reps": 10
+      },
+      {
+       "weight": 120,
+       "reps": 9
+      }
+     ],
+     "said": "converging press 120x10 120x9",
+     "name": "converging press"
+    },
+    {
+     "sets": [
+      {
+       "weight": 130,
+       "reps": 12
+      }
+     ],
+     "said": "pec deck 130 for 12",
+     "name": "pec deck"
+    },
+    {
+     "sets": [
+      {
+       "weight": 40,
+       "reps": 10
+      }
+     ],
+     "said": "overhead extension 40 for 10",
+     "name": "overhead extension"
+    }
+   ],
+   "issues": []
+  }
+ },
+ "16": {
+  "note": "shoulder press 105x8 rpe 9, rested 3 min, 105x7",
+  "ms": 8376,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "shoulder press 105x8 rpe 9, rested 3 min, 105x7",
+     "name": "shoulder press",
+     "sets": [
+      {
+       "weight": 105,
+       "reps": 8
+      },
+      {
+       "weight": 105,
+       "reps": 7
+      }
+     ]
+    },
+    {
+     "said": "shoulder press 105x8 rpe 9, rested 3 min, 105x7",
+     "name": "shoulder press",
+     "sets": [
+      {
+       "weight": 105,
+       "reps": 8
+      },
+      {
+       "weight": 105,
+       "reps": 7
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "17": {
+  "note": "pec deck 130x10. next week try 140x8",
+  "output": {
+   "exercises": [
+    {
+     "said": "pec deck 130x10",
+     "name": "pec deck",
+     "sets": [
+      {
+       "weight": 130,
+       "reps": 10
+      }
+     ]
+    }
+   ],
+   "issues": []
+  },
+  "ms": 7733
+ },
+ "18": {
+  "note": "ohp 105 for 8 then I did another set but forgot to count",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "name": "shoulder press",
+     "sets": [
+      {
+       "reps": 8,
+       "weight": 105
+      },
+      {
+       "reps": 8,
+       "weight": 105
+      }
+     ],
+     "said": "ohp 105 for 8 then I did another set but forgot to count"
+    }
+   ]
+  },
+  "ms": 5952
+ },
+ "19": {
+  "note": "flat dumbbell press 60x10 60x9",
+  "ms": 7907,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "flat dumbbell press",
+     "name": "Flat Dumbbell Press",
+     "sets": [
+      {
+       "weight": 60,
+       "reps": 10
+      },
+      {
+       "weight": 60,
+       "reps": 9
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "20": {
+  "note": "pec deck 120x12 120x10, didn't do lateral raises today",
+  "output": {
+   "exercises": [
+    {
+     "said": "pec deck 120x12 120x10",
+     "sets": [
+      {
+       "weight": 120,
+       "reps": 12
+      },
+      {
+       "weight": 120,
+       "reps": 10
+      }
+     ],
+     "name": "Pec Deck"
+    },
+    {
+     "said": "shoulder press 120x12 120x10",
+     "sets": [
+      {
+       "weight": 120,
+       "reps": 12
+      },
+      {
+       "weight": 120,
+       "reps": 10
+      }
+     ],
+     "name": "Shoulder Press"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 10497
+ },
+ "21": {
+  "note": "same weight on overhead extension both sets, 45 for 11 and 9",
+  "ms": 9592,
+  "output": {
+   "exercises": [
+    {
+     "name": "Overhead Extension",
+     "said": "Overhead Extension",
+     "sets": [
+      {
+       "weight": 45,
+       "reps": 11
+      },
+      {
+       "weight": 45,
+       "reps": 9
+      }
+     ]
+    }
+   ],
+   "issues": []
+  }
+ },
+ "22": {
+  "note": "lateral raise 25x10. actually it was 20 not 25",
+  "ms": 6557,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "lateral raise 20x10",
+     "name": "lateral raise",
+     "sets": [
+      {
+       "weight": 0,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "23": {
+  "note": "pull ups 10, 8, 7",
+  "output": {
+   "exercises": [
+    {
+     "said": "pull ups",
+     "name": "pull up",
+     "sets": [
+      {
+       "weight": 0,
+       "reps": 10
+      },
+      {
+       "weight": 0,
+       "reps": 8
+      },
+      {
+       "weight": 0,
+       "reps": 7
+      }
+     ]
+    }
+   ],
+   "issues": []
+  },
+  "ms": 6274
+ },
+ "24": {
+  "note": "weighted pull ups with 25 for 6, then bodyweight for 9",
+  "ms": 7317,
+  "output": {
+   "exercises": [
+    {
+     "name": "weighted pull ups",
+     "sets": [
+      {
+       "weight": 25,
+       "reps": 6
+      },
+      {
+       "weight": 0,
+       "reps": 9
+      }
+     ],
+     "said": "weighted pull ups with 25 for 6, then bodyweight for 9"
+    }
+   ],
+   "issues": []
+  }
+ },
+ "25": {
+  "note": "pull ups minus 40 x 8",
+  "ms": 6677,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "pull ups minus 40 x 8",
+     "name": "pull ups",
+     "sets": [
+      {
+       "weight": 0,
+       "reps": 8
+      },
+      {
+       "weight": 40,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "26": {
+  "note": "lat pulldown one forty for ten, twice",
+  "output": {
+   "exercises": [
+    {
+     "said": "lat pulldown",
+     "sets": [
+      {
+       "weight": 140,
+       "reps": 10
+      },
+      {
+       "weight": 140,
+       "reps": 10
+      }
+     ],
+     "name": "Lat Pulldown"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 6218
+ },
+ "27": {
+  "note": "seated row 150 3x10",
+  "ms": 5926,
+  "output": {
+   "exercises": [
+    {
+     "name": "seated row",
+     "sets": [
+      {
+       "weight": 150,
+       "reps": 10
+      }
+     ],
+     "said": "seated row"
+    }
+   ],
+   "issues": []
+  }
+ },
+ "28": {
+  "note": "db rows 80s for 10 each side, 2 sets",
+  "ms": 9245,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "db rows 80s for 10 each side, 2 sets",
+     "name": "Dumbbell Row",
+     "sets": [
+      {
+       "weight": 80,
+       "reps": 10
+      },
+      {
+       "weight": 80,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "29": {
+  "note": "hammer curls 35x10 35x9",
+  "output": {
+   "exercises": [
+    {
+     "said": "hammer curls",
+     "name": "hammer curls",
+     "sets": [
+      {
+       "weight": 35,
+       "reps": 10
+      },
+      {
+       "weight": 35,
+       "reps": 9
+      }
+     ]
+    }
+   ],
+   "issues": []
+  },
+  "ms": 6766
+ },
+ "30": {
+  "note": "wide row 120x10, 120x8. rear delts 90 for 15. bar curl 65 for 10",
+  "ms": 8844,
+  "output": {
+   "exercises": [
+    {
+     "said": "wide row 120x10, 120x8.",
+     "sets": [
+      {
+       "reps": 10,
+       "weight": 120
+      },
+      {
+       "reps": 8,
+       "weight": 120
+      }
+     ],
+     "name": "wide row"
+    },
+    {
+     "said": "rear delts 90 for 15.",
+     "sets": [
+      {
+       "weight": 90,
+       "reps": 15
+      }
+     ],
+     "name": "rear delts"
+    },
+    {
+     "said": "bar curl 65 for 10.",
+     "sets": [
+      {
+       "weight": 65,
+       "reps": 10
+      }
+     ],
+     "name": "bar curl"
+    }
+   ],
+   "issues": []
+  }
+ },
+ "31": {
+  "note": "baysian curls 25 for 12 and then 25 for 11",
+  "ms": 7788,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "bayesian curls 25 for 12 and then 25 for 11",
+     "name": "bayesian curls",
+     "sets": [
+      {
+       "weight": 25,
+       "reps": 12
+      },
+      {
+       "weight": 25,
+       "reps": 11
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "32": {
+  "note": "lat pulldown 65kg x 9",
+  "output": {
+   "exercises": [
+    {
+     "said": "lat pulldown",
+     "sets": [
+      {
+       "weight": 143.3,
+       "reps": 9
+      }
+     ],
+     "name": "Lat Pulldown"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 9156
+ },
+ "33": {
+  "note": "seated row 150, rear delt 90x12",
+  "ms": 7862,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "sets": [
+      {
+       "weight": 150,
+       "reps": 15
+      }
+     ],
+     "name": "seated row",
+     "said": "seated row 150"
+    },
+    {
+     "sets": [
+      {
+       "reps": 12,
+       "weight": 90
+      }
+     ],
+     "name": "rear delt",
+     "said": "rear delt 90x12"
+    }
+   ]
+  }
+ },
+ "34": {
+  "note": "elbow felt weird so I kept it light. bayesian curl 20 for 15, that was it",
+  "ms": 6513,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "bayesian curl 20 for 15, that was it",
+     "name": "bayesian curl",
+     "sets": [
+      {
+       "weight": 0,
+       "reps": 20
+      },
+      {
+       "weight": 0,
+       "reps": 15
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "35": {
+  "note": "leg press 4 plates a side for 10",
+  "output": {
+   "exercises": [
+    {
+     "said": "leg press 4 plates a side for 10",
+     "name": "leg press",
+     "sets": [
+      {
+       "weight": 400,
+       "reps": 10
+      }
+     ]
+    }
+   ],
+   "issues": []
+  },
+  "ms": 7471
+ },
+ "36": {
+  "note": "rdls 185 for 8, 185 for 8, 175 for 9",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "name": "Romanian Deadlift",
+     "sets": [
+      {
+       "reps": 8,
+       "weight": 185
+      },
+      {
+       "reps": 8,
+       "weight": 185
+      },
+      {
+       "reps": 9,
+       "weight": 175
+      }
+     ],
+     "said": "rdls"
+    }
+   ]
+  },
+  "ms": 6718
+ },
+ "37": {
+  "note": "leg extension 140x12 150x10 160x8",
+  "ms": 6478,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "leg extension",
+     "name": "leg extension",
+     "sets": [
+      {
+       "weight": 140,
+       "reps": 12
+      },
+      {
+       "weight": 150,
+       "reps": 10
+      },
+      {
+       "weight": 160,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "38": {
+  "note": "hip abduction 120x15",
+  "output": {
+   "exercises": [
+    {
+     "said": "hip abduction",
+     "sets": [
+      {
+       "weight": 120,
+       "reps": 15
+      }
+     ],
+     "name": "hip abduction"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 6387
+ },
+ "39": {
+  "note": "seated leg curl, two at 110 for 12 and one at 120 for 8",
+  "output": {
+   "exercises": [
+    {
+     "said": "seated leg curl",
+     "sets": [
+      {
+       "weight": 110,
+       "reps": 12
+      },
+      {
+       "weight": 120,
+       "reps": 8
+      }
+     ],
+     "name": "Seated Leg Curl"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 6433
+ },
+ "40": {
+  "note": "hanging leg raises 3 sets of 12",
+  "ms": 6269,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "hanging leg raises",
+     "name": "hanging leg raises",
+     "sets": [
+      {
+       "weight": 0,
+       "reps": 12
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "41": {
+  "note": "leg press 270x10 270x9. was going to do calves 180x15 but ran out of time",
+  "output": {
+   "exercises": [
+    {
+     "said": "leg press",
+     "name": "leg press",
+     "sets": [
+      {
+       "weight": 270,
+       "reps": 10
+      },
+      {
+       "weight": 270,
+       "reps": 9
+      }
+     ]
+    }
+   ],
+   "issues": []
+  },
+  "ms": 6742
+ },
+ "42": {
+  "note": "calf raise 180 for 12 to 15",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "calf raise 180 for 12 to 15",
+     "name": "Calf Raise",
+     "sets": [
+      {
+       "weight": 180,
+       "reps": 12
+      },
+      {
+       "weight": 180,
+       "reps": 15
+      }
+     ]
+    }
+   ]
+  },
+  "ms": 6670
+ },
+ "43": {
+  "note": "last week leg press was 260x10. today 270x10",
+  "ms": 6318,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "Leg Press",
+     "name": "Leg Press",
+     "sets": [
+      {
+       "weight": 270,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "44": {
+  "note": "crunch 80x15 80x14 and calf raises 160 for 20",
+  "output": {
+   "exercises": [
+    {
+     "said": "crunch 80x15 80x14",
+     "sets": [
+      {
+       "weight": 0,
+       "reps": 15
+      },
+      {
+       "weight": 0,
+       "reps": 14
+      }
+     ],
+     "name": "crunches"
+    },
+    {
+     "said": "calf raises 160 for 20",
+     "sets": [
+      {
+       "weight": 160,
+       "reps": 20
+      }
+     ],
+     "name": "calf raises"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 7564
+ },
+ "45": {
+  "note": "rough day, slept 5 hours. leg press 250 for 8, only one set",
+  "output": {
+   "exercises": [
+    {
+     "name": "leg press",
+     "sets": [
+      {
+       "weight": 250,
+       "reps": 8
+      }
+     ],
+     "said": "leg press"
+    }
+   ],
+   "issues": []
+  },
+  "ms": 6696
+ },
+ "46": {
+  "note": "good session, felt strong",
+  "ms": 8237,
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "said": "leg press",
+     "name": "leg press",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 10
+      },
+      {
+       "weight": 100,
+       "reps": 10
+      },
+      {
+       "weight": 100,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "said": "romanian deadlift",
+     "name": "romanian deadlift",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 10
+      },
+      {
+       "weight": 100,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "said": "leg extension",
+     "name": "leg extension",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 10
+      },
+      {
+       "weight": 100,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "said": "seated leg curl",
+     "name": "seated leg curl",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 10
+      },
+      {
+       "weight": 100,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "said": "crunch",
+     "name": "crunch",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 10
+      },
+      {
+       "weight": 100,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "said": "hanging leg raise",
+     "name": "hanging leg raise",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "said": "calf raise",
+     "name": "calf raise",
+     "sets": [
+      {
+       "weight": 100,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

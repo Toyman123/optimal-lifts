@@ -1,0 +1,162 @@
+[
+ {
+  "exerciseId": "incline-chest-press",
+  "note": "two sets of shoulder press at 105 for 10",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "name": "shoulder press",
+     "said": "shoulder press",
+     "sets": [
+      {
+       "weight": 105,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "exerciseId": "incline-chest-press",
+  "note": "inclien chest press 75 for 8, then decline press 135x8",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "name": "inclien chest press",
+     "said": "inclien chest press 75 for 8, then decline press 135x8",
+     "sets": [
+      {
+       "weight": 75,
+       "reps": 8
+      },
+      {
+       "weight": 135,
+       "reps": 8
+      }
+     ]
+    },
+    {
+     "name": "decline press",
+     "said": "decline press 135x8",
+     "sets": [
+      {
+       "weight": 135,
+       "reps": 8
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "exerciseId": "pull-up",
+  "note": "lat pulldown one forty for ten, twice",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "name": "Lat Pulldown",
+     "said": "lat pulldown 140 for 10, twice",
+     "sets": [
+      {
+       "weight": 140,
+       "reps": 10
+      },
+      {
+       "weight": 140,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "exerciseId": "pull-up",
+  "note": "dumbbell rows 80 for 10, hammer curls 35x10",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "name": "dumbbell row",
+     "said": "dumbbell rows 80 for 10",
+     "sets": [
+      {
+       "weight": 80,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "name": "hammer curl",
+     "said": "hammer curls 35x10",
+     "sets": [
+      {
+       "weight": 35,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "exerciseId": "leg-press",
+  "note": "leg press 270 for 10 then 270 for 9, skipped calf raises",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "name": "leg press",
+     "said": "leg press",
+     "sets": [
+      {
+       "weight": 270,
+       "reps": 10
+      },
+      {
+       "weight": 270,
+       "reps": 9
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "exerciseId": "leg-press",
+  "note": "romanian deadlifts 185 for 8 and leg press 4 plates for 10",
+  "output": {
+   "issues": [],
+   "exercises": [
+    {
+     "name": "Romanian Deadlift",
+     "said": "Romanian Deadlift 185 for 8 and leg press 4 plates for 10",
+     "sets": [
+      {
+       "weight": 185,
+       "reps": 8
+      },
+      {
+       "weight": 4,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "name": "Leg Press",
+     "said": "leg press 4 plates for 10",
+     "sets": [
+      {
+       "weight": 4,
+       "reps": 10
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

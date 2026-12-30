@@ -64,6 +64,8 @@ export type Draft = {
   note: string
   order: string[]
   editingSessionId?: string
+  /** Changes when another device's edits are merged in, so the open editor reloads them. */
+  mergedAt?: string
   updatedAt: string
 }
 

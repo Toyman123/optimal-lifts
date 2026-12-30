@@ -2,16 +2,47 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import App from './App'
 
-const cloud = vi.hoisted(() => ({ state: { configured: true, authReady: true, hydrated: false, email: undefined as string | undefined, status: 'signed-out', googleEnabled: false } }))
-vi.mock('./cloud', () => ({ getCloudAccessToken: vi.fn(), useCloudSync: () => ({ ...cloud.state, signInWithPassword: vi.fn(), signUpWithPassword: vi.fn(), signInWithGoogle: vi.fn(), signOut: vi.fn(), retry: vi.fn() }) }))
+const cloud = vi.hoisted(() => ({
+  state: {
+    configured: true,
+    authReady: true,
+    hydrated: false,
+    email: undefined as string | undefined,
+    status: 'signed-out',
+    googleEnabled: false,
+  },
+}))
+vi.mock('./cloud', () => ({
+  getCloudAccessToken: vi.fn(),
+  useCloudSync: () => ({
+    ...cloud.state,
+    signInWithPassword: vi.fn(),
+    signUpWithPassword: vi.fn(),
+    signInWithGoogle: vi.fn(),
+    signOut: vi.fn(),
+    retry: vi.fn(),
+  }),
+}))
 
 beforeEach(() => {
   localStorage.clear()
   window.history.replaceState(null, '', '/app')
-  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches: false,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
   window.scrollTo = vi.fn()
 })
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('sign-in requirement', () => {
   it('shows only the sign-in form when signed out', () => {

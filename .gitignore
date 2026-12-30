@@ -13,3 +13,5 @@ vite.config.js
 vite.config.d.ts
 output/
 !.env.example
+evals/.build/
+ios/.phone/

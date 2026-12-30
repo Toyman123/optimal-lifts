@@ -1,0 +1,13 @@
+# Real workout notes go here. These measure accuracy, so:
+#   1. Type them the way you would at the gym: typos, shorthand, kg, skipped sets, missing reps.
+#   2. Write the answer yourself, before you see what the AI says.
+#   3. No names or anything private. This file is public once it is pushed.
+#
+# First line:  push, pull or legs | your note
+# Second line: answer: Exercise Name weightxreps weightxreps | Next Exercise weightxreps
+#   Write "answer: ask" if the note is missing something, or names a lift that isn't in the workout.
+#   Write "answer: none" if nothing was finished. Use 0 as the weight for bodyweight sets.
+#
+# Example (delete the # to use it):
+# push | shoulder press 105 for 10, twice
+# answer: Shoulder Press 105x10 105x10

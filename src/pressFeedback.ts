@@ -4,7 +4,11 @@ export function installPressFeedback(root: Document = document) {
     if (!(target instanceof Element)) return
     const control = target.closest('button, a[href], summary, [role="button"]')
     if (!control || control.matches(':disabled, [aria-disabled="true"]') || control.closest('[inert]')) return
-    try { navigator.vibrate?.(8) } catch { /* Feedback must never interrupt an action. */ }
+    try {
+      navigator.vibrate?.(8)
+    } catch {
+      /* Feedback must never interrupt an action. */
+    }
   }
   const click = (event: MouseEvent) => pulse(event.target)
   const keydown = (event: KeyboardEvent) => {
